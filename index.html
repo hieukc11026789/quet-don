@@ -203,7 +203,7 @@ function alarm(){
 function showWarn(code,w){
   var l=$('last');
   if(!w){l.classList.remove('alarm');return}
-  l.innerHTML='⚠ '+esc(w)+'<br><b>'+esc(code)+'</b><br><small>Mã vẫn được ghi vào Sheet kèm cảnh báo — kiểm tra lại phiếu!</small>';
+  l.innerHTML='⚠ '+esc(w)+'<br><b>'+esc(code)+'</b><br><small>Mã này KHÔNG tính vào đối chiếu, đã lưu riêng ở sheet Mã quét nhầm — kiểm tra lại phiếu!</small>';
   l.classList.add('alarm');alarm();
 }
 function add(code){
@@ -212,7 +212,7 @@ function add(code){
   queue.push(it);store.set('qdc_queue',queue);
   var localDup=recent.some(function(r){return r.code===code&&r.m===mode});
   recent.unshift({id:it.id,code:code,ts:it.ts,s:'wait',m:mode,c:car,w:it.warn});store.set('qdc_recent',recent.slice(0,30));
-  count++;lastId=it.id;lastCode=code;
+  if(!it.warn)count++;lastId=it.id;lastCode=code;
   if(localDup){
     $('last').innerHTML='<span class="tag dup">MÃ TRÙNG</span> vừa quét rồi: <b>'+esc(code)+'</b> '+hhmm(it.ts);
     beepDup();flash('dup');
