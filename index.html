@@ -39,6 +39,9 @@
   li{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #2a2a2a;font-size:14px}
   li code{font-size:14px;color:#fff;word-break:break-all}
   li .t{color:#888;font-size:12px;white-space:nowrap;margin-left:8px}
+  #last.alarm{background:#c62828;color:#fff;font-size:18px;font-weight:700;line-height:1.4}#last.alarm b{font-size:20px}#last.alarm small{font-weight:400;font-size:13px}
+  #flash.bad{background:rgba(229,57,53,.75);opacity:1;transition:none}
+  body.alarm{animation:al 1.2s}@keyframes al{0%,40%{background:#7f0000}100%{background:#111}}
   .hint{font-size:13px;color:#999;margin-top:8px;line-height:1.45}
 .modebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.modebar button{min-height:52px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd;line-height:1.2}.modebar button small{display:block;font-weight:400;font-size:12px;opacity:.85}.modebar button.on[data-m=truoc]{background:#0b6e8a;border-color:#1aa3c9;color:#fff}.modebar button.on[data-m=luc]{background:#ff4f00;border-color:#ff4f00;color:#fff}.modebar button.on[data-m=hoan]{background:#6a3d9a;border-color:#9b6bd1;color:#fff}.modetxt.hoan{color:#c9a6f0}.carbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.carbar button{flex:1 1 28%;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.carbar button.on{background:#fff;border-color:#fff;color:#111}.ctag{font-size:12px;color:#888;margin-left:6px}.modetxt{font-weight:700;font-size:15px;margin:0 0 8px}.modetxt.truoc{color:#5fd0f0}.modetxt.luc{color:#ff8a50}
 </style>
@@ -146,7 +149,7 @@ function tag(r){return r.s==='dup'?'<span class="tag dup">TRÙNG</span>':r.s==='
 function render(){
   $('cnt').textContent=count;
   $('list').innerHTML=recent.slice(0,30).map(function(r){
-    return '<li><span>'+tag(r)+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
+    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
   }).join('');
   status();
 }
@@ -177,20 +180,47 @@ function flush(){
       setTimeout(flush,5000);
     });
 }
+/* ---------- Nhận diện mã sai / sai bên vận chuyển ---------- */
+var RULES_DEF=[{c:'JT',re:'^8\\d{11}$'},{c:'GHN',re:'^(VNGH\\d{11}|G[A-Z0-9]{7})$'}];
+var RULES=store.get('qdc_rules',RULES_DEF);
+function checkCode(code,car,rules){
+  var s=String(code||'');rules=rules&&rules.length?rules:RULES_DEF;
+  if(/:\/\/|^www\.|[\/\s]|\.(com|vn|shop|net|me)\b/i.test(s)||s.length<6)return 'KHÔNG PHẢI MÃ ĐƠN';
+  var own=false,other=[];
+  rules.forEach(function(r){if(!r.re)return;var ok=false;try{ok=new RegExp(r.re,'i').test(s)}catch(e){}if(!ok)return;if(r.c===car)own=true;else other.push(r.c)});
+  if(own)return '';
+  if(other.length)return 'ĐƠN '+other[0]+' – SAI BÊN VC (đang chọn '+car+')';
+  return rules.some(function(r){return r.c===car&&r.re})?'KHÔNG GIỐNG MÃ '+car:'';
+}
+var wctx=null;
+function alarm(){
+  try{wctx=wctx||actx||new (window.AudioContext||window.webkitAudioContext)();if(wctx.state==='suspended')wctx.resume();
+    [0,0.28,0.56].forEach(function(t){var o=wctx.createOscillator(),g=wctx.createGain();o.type='sawtooth';o.frequency.value=320;g.gain.value=0.25;o.connect(g);g.connect(wctx.destination);o.start(wctx.currentTime+t);o.stop(wctx.currentTime+t+0.22)});
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
+  document.body.classList.remove('alarm');void document.body.offsetWidth;document.body.classList.add('alarm');
+}
+function showWarn(code,w){
+  var l=$('last');
+  if(!w){l.classList.remove('alarm');return}
+  l.innerHTML='⚠ '+esc(w)+'<br><b>'+esc(code)+'</b><br><small>Mã vẫn được ghi vào Sheet kèm cảnh báo — kiểm tra lại phiếu!</small>';
+  l.classList.add('alarm');alarm();
+}
 function add(code){
   code=String(code||'').trim();if(!code)return;if(!mode){$('last').textContent='Chọn Lần 1, Lần 2 hoặc Hoàn/Hủy ở trên trước khi quét';beepDup();return}if(!car){$('last').textContent='Chọn bên vận chuyển ở trên trước khi quét';beepDup();return}
-  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:code,ts:Date.now(),name:name,mode:mode,carrier:car};
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:code,ts:Date.now(),name:name,mode:mode,carrier:car};it.warn=checkCode(code,car,RULES);
   queue.push(it);store.set('qdc_queue',queue);
   var localDup=recent.some(function(r){return r.code===code&&r.m===mode});
-  recent.unshift({id:it.id,code:code,ts:it.ts,s:'wait',m:mode,c:car});store.set('qdc_recent',recent.slice(0,30));
+  recent.unshift({id:it.id,code:code,ts:it.ts,s:'wait',m:mode,c:car,w:it.warn});store.set('qdc_recent',recent.slice(0,30));
   count++;lastId=it.id;lastCode=code;
   if(localDup){
     $('last').innerHTML='<span class="tag dup">MÃ TRÙNG</span> vừa quét rồi: <b>'+esc(code)+'</b> '+hhmm(it.ts);
     beepDup();flash('dup');
   }else{
     $('last').innerHTML='Vừa quét <b>'+esc(code)+'</b> '+hhmm(it.ts);
-    beepOk();flash('ok');
+    if(!it.warn){beepOk();flash('ok');}
   }
+  if(it.warn){flash('bad');showWarn(code,it.warn)}else $('last').classList.remove('alarm');
   render();flush();
 }
 
@@ -316,6 +346,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 showCars();
 api({action:'getCarriers'}).then(function(list){if(!list||!list.length)return;CARS=list;store.set('qdc_cars',list);if(car&&list.indexOf(car)<0){car='';store.set('qdc_car','')}showCars();showMode()}).catch(function(){});
 showMode();
+api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 </script>
 </body>
 </html>
