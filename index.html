@@ -181,7 +181,7 @@ function flush(){
     });
 }
 /* ---------- Nhận diện mã sai / sai bên vận chuyển ---------- */
-var RULES_DEF=[{c:'JT',re:'^8\\d{11}$'},{c:'GHN',re:'^(VNGH\\d{11}|G[A-Z0-9]{7})$'}];
+var RULES_DEF=[{c:'JT',re:'^8\\d{11}$'},{c:'GHN',re:'^(VNGH\\d{11}|G[A-Z0-9]{7})(_\\d+)?$'}];
 var RULES=store.get('qdc_rules',RULES_DEF);
 function checkCode(code,car,rules){
   var s=String(code||'');rules=rules&&rules.length?rules:RULES_DEF;
