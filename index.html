@@ -5,7 +5,8 @@
 <title>Quét đơn giao ship - Camera</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/iife/ponyfill.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#111;color:#eee}
@@ -22,6 +23,9 @@
   #camBox{position:relative;margin-top:8px;border-radius:12px;overflow:hidden;background:#000;min-height:200px}
   #reader{width:100%}
   #reader video{width:100%!important;display:block}
+  #reader.bd{position:relative}
+  #guide{position:absolute;left:4%;right:4%;top:50%;transform:translateY(-50%);height:38%;border:3px solid rgba(46,204,64,.9);border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.28);pointer-events:none}
+  #guide:after{content:'';position:absolute;left:6px;right:6px;top:50%;height:2px;background:rgba(255,60,60,.85)}
   #flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
   #flash.ok{background:rgba(46,204,64,.45);opacity:1;transition:none}
   #flash.dup{background:rgba(255,140,0,.55);opacity:1;transition:none}
@@ -114,7 +118,7 @@ var store={
 };
 var mode=store.get('qdc_mode',''), car=store.get('qdc_car',''), CARS=store.get('qdc_cars',['JT','GHN']);var name=store.get('qdc_name',''), pin=store.get('qdc_pin','');
 var queue=store.get('qdc_queue',[]), recent=store.get('qdc_recent',[]);
-var count=0, sending=false;
+var count=0, sending=false, counted={};  // counted: mã đã cộng vào bộ đếm, chờ máy chủ xác nhận không trùng
 
 var p2=function(n){return (n<10?'0':'')+n};
 var hhmm=function(ts){var d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};
@@ -160,7 +164,7 @@ function flush(){
   var batch=queue.slice(0,50);
   api({action:'addScans',items:batch,pin:pin})
     .then(function(res){
-      var done={};(res||[]).forEach(function(x){done[x.id]=x.dup});
+      var done={};(res||[]).forEach(function(x){done[x.id]=x.dup;if(x.dup&&counted[x.id]){count=Math.max(0,count-1)}delete counted[x.id]});
       queue=queue.filter(function(q){return done[q.id]===undefined});store.set('qdc_queue',queue);
       recent.forEach(function(r){if(done[r.id]!==undefined)r.s=done[r.id]?'dup':'ok'});
       store.set('qdc_recent',recent.slice(0,30));
@@ -215,7 +219,7 @@ function add(code){
   queue.push(it);store.set('qdc_queue',queue);
   var localDup=recent.some(function(r){return r.code===code&&r.m===mode});
   recent.unshift({id:it.id,code:code,ts:it.ts,s:'wait',m:mode,c:ic,w:it.warn});store.set('qdc_recent',recent.slice(0,30));
-  if(!it.warn)count++;lastId=it.id;lastCode=code;
+  if(!it.warn&&!localDup){count++;counted[it.id]=1}lastId=it.id;lastCode=code;
   if(localDup){
     $('last').innerHTML='<span class="tag dup">MÃ TRÙNG</span> vừa quét rồi: <b>'+esc(code)+'</b> '+hhmm(it.ts);
     beepDup();flash('dup');
@@ -227,9 +231,16 @@ function add(code){
   render();flush();
 }
 
-/* ---------- Camera ---------- */
-var cam=null, camOn=false, paused=false, torchOn=false;
+/* ---------- Camera ----------
+   Bộ đọc chính: BarcodeDetector (có sẵn trên Android Chrome) hoặc ZXing-WASM
+   (dùng trên iPhone và máy không có sẵn). Đọc được cả mã vạch 1D (Code128, Code39,
+   Code93, EAN-13) lẫn QR. Nếu không tải được thì quay về html5-qrcode như cũ. */
+var BD_FORMATS=['code_128','code_39','code_93','ean_13','qr_code'];
+var PEND_MS=600;     // Mã không giống mã đơn (link, mã lạ): chờ thêm xem có mã đơn trong cùng khung không
+var GOOD_HOLD=1500;  // Vừa thấy mã đơn thì bỏ qua link/mã lạ trên cùng phiếu trong khoảng này (ms)
+var cam=null, camOn=false, paused=false, torchOn=false, engine='';
 var seen={}, lockUntil=0;
+var detector=null, stream=null, video=null, cvs=null, cctx=null, loopTimer=0, pend=null, lastGood=0;
 function onScan(text){
   var code=String(text||'').trim(), now=Date.now();
   if(code.length<MIN_LEN)return;
@@ -237,6 +248,39 @@ function onScan(text){
   if(now<lockUntil)return;
   seen[code]=now;lockUntil=now+NEXT_GAP;
   add(code);
+}
+function rankCode(v){return isLink(v)?0:(detectCar(v,RULES)!=='VC#'?2:1)}
+function pickBest(list){
+  var best=null,rank=-1;
+  (list||[]).forEach(function(r){var v=String(r&&r.rawValue||'').trim();if(v.length<MIN_LEN)return;var k=rankCode(v);if(k>rank){rank=k;best=v}});
+  return best==null?null:{code:best,rank:rank};
+}
+function handleCodes(list){
+  var b=pickBest(list), now=Date.now();
+  if(!b)return;
+  if(b.rank===2){pend=null;lastGood=now;onScan(b.code);return}
+  if(now-lastGood<GOOD_HOLD)return;                       // link/QR phụ trên phiếu vừa quét
+  if(seen[b.code]&&now-seen[b.code]<SAME_GAP){seen[b.code]=now;return}
+  if(!pend||pend.code!==b.code)pend={code:b.code,t:now};
+}
+function checkPend(){
+  if(!pend)return;var now=Date.now();
+  if(now-lastGood<GOOD_HOLD||lastGood>pend.t){pend=null;return}
+  if(now-pend.t>=PEND_MS){var c=pend.code;pend=null;onScan(c)}
+}
+function getDetector(){
+  if(detector)return Promise.resolve(detector);
+  var p=('BarcodeDetector' in window)
+    ? window.BarcodeDetector.getSupportedFormats().then(function(f){
+        if(f.indexOf('code_128')<0)throw new Error('native thiếu code_128');
+        return new window.BarcodeDetector({formats:BD_FORMATS.filter(function(x){return f.indexOf(x)>=0})});
+      })
+    : Promise.reject(new Error('không có BarcodeDetector'));
+  return p.then(function(d){engine='native';return d}).catch(function(){
+    if(!window.BarcodeDetectionAPI)throw new Error('Chưa tải được bộ đọc mã, kiểm tra mạng rồi tải lại trang.');
+    engine='zxing';
+    return new BarcodeDetectionAPI.BarcodeDetector({formats:BD_FORMATS});
+  }).then(function(d){detector=d;return d});
 }
 function camConfig(){
   return {
@@ -252,41 +296,90 @@ function showCamErr(e){
     '<br>• Tạm thời vẫn quét được bằng nút <b>📸 Chụp ảnh mã</b>: chụp từng phiếu, mã tự nhận và tự vào Sheet.';
   $('camErr').classList.remove('hide');
 }
+function openStream(){
+  var md=navigator.mediaDevices;
+  if(!md||!md.getUserMedia)return Promise.reject(new Error('Trình duyệt không cho dùng camera (cần mở bằng https).'));
+  return md.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})
+    .catch(function(){return md.getUserMedia({audio:false,video:{facingMode:'environment'}})});
+}
 function startCam(){
   if(camOn)return;
   $('camErr').classList.add('hide');
-  if(!window.Html5Qrcode){showCamErr('Chưa tải được bộ đọc mã, kiểm tra mạng rồi tải lại trang.');return;}
+  getDetector().then(function(){return openStream()}).then(function(s){
+    stream=s;
+    if(!video){
+      video=document.createElement('video');
+      video.setAttribute('playsinline','');video.setAttribute('muted','');video.muted=true;video.autoplay=true;
+      $('reader').innerHTML='';$('reader').appendChild(video);
+      var g=document.createElement('div');g.id='guide';$('reader').appendChild(g);
+    }
+    video.srcObject=s;
+    return video.play().catch(function(){});
+  }).then(function(){
+    camOn=true;$('reader').classList.add('bd');
+    try{var tr=stream.getVideoTracks()[0];tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(function(){})}catch(e){}
+    setupTorch();scanLoop();
+  }).catch(function(e){
+    if(stream){try{stream.getTracks().forEach(function(t){t.stop()})}catch(x){}stream=null}
+    if(!detector&&window.Html5Qrcode){startCamOld();return}
+    camOn=false;showCamErr(e);
+  });
+}
+function scanLoop(){
+  clearTimeout(loopTimer);
+  if(!camOn||engine==='old')return;
+  var vw=video.videoWidth,vh=video.videoHeight;
+  if(!vw||!vh){loopTimer=setTimeout(scanLoop,150);return}
+  // Vùng đọc: dải giữa khung hình (giống khung xanh trên màn hình)
+  var sx=Math.floor(vw*0.04),sw=vw-2*sx,sh=Math.floor(Math.min(vh*0.5,Math.max(sw*0.55,vh*0.3))),sy=Math.floor((vh-sh)/2);
+  var sc=Math.min(1,1280/sw);
+  if(!cvs){cvs=document.createElement('canvas');cctx=cvs.getContext('2d',{willReadFrequently:true})}
+  cvs.width=Math.round(sw*sc);cvs.height=Math.round(sh*sc);
+  var t0=Date.now();
+  try{cctx.drawImage(video,sx,sy,sw,sh,0,0,cvs.width,cvs.height)}catch(e){loopTimer=setTimeout(scanLoop,200);return}
+  detector.detect(cvs).then(handleCodes,function(){}).then(function(){
+    checkPend();
+    loopTimer=setTimeout(scanLoop,Math.max(30,90-(Date.now()-t0)));
+  });
+}
+function stopCam(){
+  clearTimeout(loopTimer);pend=null;
+  if(engine==='old'){if(cam&&camOn){camOn=false;try{cam.stop().catch(function(){})}catch(e){}}}
+  else{camOn=false;if(stream){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}stream=null}if(video)video.srcObject=null}
+  $('torchBtn').classList.add('hide');torchOn=false;
+}
+/* Dự phòng cuối: bộ đọc cũ html5-qrcode */
+function startCamOld(){
+  engine='old';
   if(!cam){
     var F=Html5QrcodeSupportedFormats;
-    cam=new Html5Qrcode('reader',{
-      formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.QR_CODE],
-      experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-      verbose:false
-    });
+    $('reader').innerHTML='';video=null;
+    cam=new Html5Qrcode('reader',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
   }
   var cfg=camConfig();
   cfg.videoConstraints={facingMode:'environment',width:{ideal:1920},height:{ideal:1080}};
   cam.start({facingMode:'environment'},cfg,onScan,function(){})
-    .catch(function(){ // máy không hỗ trợ độ phân giải cao → thử lại cấu hình đơn giản
-      return cam.start({facingMode:'environment'},camConfig(),onScan,function(){});
-    })
+    .catch(function(){return cam.start({facingMode:'environment'},camConfig(),onScan,function(){})})
     .then(function(){camOn=true;setupTorch();})
     .catch(function(e){camOn=false;showCamErr(e);});
 }
-function stopCam(){
-  if(cam&&camOn){camOn=false;try{cam.stop().catch(function(){})}catch(e){}}
-  $('torchBtn').classList.add('hide');torchOn=false;
+function torchTrack(){
+  if(engine==='old')return null;
+  try{return stream&&stream.getVideoTracks()[0]}catch(e){return null}
 }
 function setupTorch(){
   try{
-    var tf=cam.getRunningTrackCameraCapabilities().torchFeature();
-    if(tf.isSupported()){$('torchBtn').classList.remove('hide');$('torchBtn').textContent='🔦 Bật đèn';}
+    var ok=false;
+    if(engine==='old')ok=cam.getRunningTrackCameraCapabilities().torchFeature().isSupported();
+    else{var tr=torchTrack();ok=!!(tr&&tr.getCapabilities&&tr.getCapabilities().torch)}
+    if(ok){$('torchBtn').classList.remove('hide');$('torchBtn').textContent='🔦 Bật đèn';}
   }catch(e){}
 }
 $('torchBtn').addEventListener('click',function(){
   try{
     torchOn=!torchOn;
-    cam.getRunningTrackCameraCapabilities().torchFeature().apply(torchOn);
+    if(engine==='old')cam.getRunningTrackCameraCapabilities().torchFeature().apply(torchOn);
+    else torchTrack().applyConstraints({advanced:[{torch:torchOn}]});
     this.textContent=torchOn?'🔦 Tắt đèn':'🔦 Bật đèn';
   }catch(e){}
 });
@@ -303,19 +396,30 @@ document.addEventListener('visibilitychange',function(){
 /* ---------- Dự phòng: chụp ảnh mã ---------- */
 var fileCam=null;
 $('photoBtn').addEventListener('click',function(){initAudio();$('photo').value='';$('photo').click();});
-$('photo').addEventListener('change',function(){
-  var f=this.files&&this.files[0];if(!f)return;
-  if(!window.Html5Qrcode){$('last').textContent='Chưa tải được bộ đọc mã.';return;}
+function photoFail(){
+  $('last').innerHTML='<span class="tag err">Không đọc được mã</span> chụp lại gần hơn, đủ sáng, mã vạch nằm ngang.';
+  beepDup();
+}
+function photoOld(f){
+  if(!window.Html5Qrcode){photoFail();return}
   if(!fileCam)fileCam=new Html5Qrcode('fileReader',{verbose:false});
-  $('last').textContent='Đang đọc ảnh…';
   fileCam.scanFile(f,false).then(function(text){
     var code=String(text||'').trim();
     if(code.length<MIN_LEN){$('last').innerHTML='<span class="tag err">Không đọc được</span> mã quá ngắn: '+esc(code);return;}
     add(code);
-  }).catch(function(){
-    $('last').innerHTML='<span class="tag err">Không đọc được mã</span> chụp lại gần hơn, đủ sáng, mã vạch nằm ngang.';
-    beepDup();
-  });
+  }).catch(photoFail);
+}
+$('photo').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  $('last').textContent='Đang đọc ảnh…';
+  if(!window.createImageBitmap){photoOld(f);return}
+  getDetector().then(function(d){
+    return createImageBitmap(f).then(function(bmp){return d.detect(bmp)});
+  }).then(function(list){
+    var b=pickBest(list);
+    if(!b)throw new Error('none');
+    add(b.code);
+  }).catch(function(){photoOld(f)});
 });
 
 /* ---------- Vào / ra ---------- */
@@ -343,7 +447,7 @@ window.addEventListener('online',flush);
 /* Chọn lần quét */
 var MODES={truoc:'LẦN 1 · TRƯỚC BÀN GIAO',luc:'LẦN 2 · LÚC BÀN GIAO',hoan:'HOÀN/HỦY · VỀ KHO'};
 function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?' · tự nhận bên VC':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=mode==='hoan'?'none':''})}
-[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);showMode();if(!$('main').classList.contains('hide')){count=0;render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
+[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
 function showCars(){[].forEach.call(document.querySelectorAll('.carbar'),function(box){box.innerHTML=CARS.map(function(x){return '<button type="button" data-c="'+esc(x)+'"'+(x===car?' class="on"':'')+'>'+esc(x)+'</button>'}).join('')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.carbar button');if(!b)return;car=b.dataset.c;store.set('qdc_car',car);showCars();showMode();if(!$('main').classList.contains('hide'))$('last').textContent='Đã chọn bên vận chuyển: '+car});
 showCars();
