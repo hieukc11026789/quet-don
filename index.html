@@ -59,6 +59,8 @@
   #kQty{font-size:44px;font-weight:800;min-width:70px;text-align:center;color:#fff}
   .kbtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}.kbtns button{min-height:56px;font-size:18px}
   .kcard.xuat #kOk{background:#c62828}.kcard.nhap #kOk{background:#2e7d32}
+  #kSan button{min-height:60px;font-size:18px;font-weight:700}#kSan button.on{background:#c62828;border-color:#ef5350;color:#fff}
+  .kcard.ns{border-top-color:#f9a825}#nsNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.ns #nsOk{background:#f9a825;color:#111;font-weight:800}
   #kMsg{margin-top:10px;font-size:14px;color:#ffb74d;min-height:18px;line-height:1.4}
 .modebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.modebar button{min-height:52px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd;line-height:1.2}.modebar button small{display:block;font-weight:400;font-size:12px;opacity:.85}.modebar button.on[data-m=truoc]{background:#0b6e8a;border-color:#1aa3c9;color:#fff}.modebar button.on[data-m=luc]{background:#ff4f00;border-color:#ff4f00;color:#fff}.modebar button.on[data-m=hoan]{background:#6a3d9a;border-color:#9b6bd1;color:#fff}.modetxt.hoan{color:#c9a6f0}.modebar button.on[data-m=xuat]{background:#c62828;border-color:#ef5350;color:#fff}.modetxt.xuat{color:#ff8a80}.carbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.carbar button{flex:1 1 28%;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.carbar button.on{background:#fff;border-color:#fff;color:#111}.ctag{font-size:12px;color:#888;margin-left:6px}.modetxt{font-weight:700;font-size:15px;margin:0 0 8px}.modetxt.truoc{color:#5fd0f0}.modetxt.luc{color:#ff8a50}
 </style>
@@ -104,11 +106,19 @@
     <div id="camErr" class="hide"></div>
     <div id="khoBox" class="hide"><div class="kcard" id="kCard">
       <div id="kTitle"></div><div id="kName"></div><div id="kCode"></div><div id="kTon"></div>
+      <div id="kSanBox"><div class="klbl">Xuất cho đơn (bắt buộc)</div><div class="kreasons" id="kSan"><button type="button">Trong sàn</button><button type="button">Ngoài sàn</button></div></div>
       <div id="kReasonBox"><div class="klbl">Lý do nhập (bắt buộc)</div><div class="kreasons" id="kReasons"></div></div>
       <div class="klbl" style="text-align:center">Số kiện</div>
       <div class="kqty"><button type="button" id="kMinus">−</button><span id="kQty">1</span><button type="button" id="kPlus">+</button></div>
       <div id="kMsg"></div>
       <div class="kbtns"><button type="button" class="sec" id="kCancel">Huỷ</button><button type="button" id="kOk">Xác nhận</button></div>
+    </div></div>
+    <div id="nsBox" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px"><div class="kcard ns">
+      <div style="font-size:22px;font-weight:800;margin-bottom:6px;color:#ffd54f">ĐƠN NGOÀI SÀN MỚI</div>
+      <div style="color:#ddd;font-size:15px;line-height:1.45">Mã đơn tự tạo dạng <b>NS-ngày-số</b> và ghi vào file <b>QLY DON HANG</b>.</div>
+      <div class="klbl">Tên khách / SĐT / ghi chú (không bắt buộc)</div>
+      <input id="nsNote" type="text" autocomplete="off" maxlength="120" placeholder="VD: chị Hoa 0912…">
+      <div class="kbtns"><button type="button" class="sec" id="nsCancel">Huỷ</button><button type="button" id="nsOk">Tạo đơn</button></div>
     </div></div>
     <div id="last">Đưa mã vạch trên phiếu vào khung hình. Quét xong tự kêu "bíp", đưa phiếu tiếp theo vào là được.</div>
     <div id="st"></div>
@@ -169,13 +179,14 @@ function status(){
   var n=queue.length;
   $('st').innerHTML=n?'<span class="tag wait">Đang gửi '+n+' mã</span> mã chờ gửi được giữ trên máy, mất mạng vẫn quét tiếp được.'
                     :'<span class="tag ok">Đã lưu hết vào Google Sheet</span>';
+  if(typeof nsQueue!=='undefined'&&nsQueue.length)$('st').innerHTML+=' <span class="tag wait">Đang gửi '+nsQueue.length+' đơn ngoài sàn</span>';
   if(typeof khoQueue!=='undefined'&&khoQueue.length)$('st').innerHTML+=' <span class="tag wait">Đang gửi '+khoQueue.length+' phiếu kho</span>';
 }
 function tag(r){return r.s==='dup'?'<span class="tag dup">TRÙNG</span>':r.s==='ok'?'<span class="tag ok">✓</span>':r.s==='err'?'<span class="tag err">Lỗi</span>':'<span class="tag wait">…</span>'}
 function render(){
   $('cnt').textContent=count;
   $('list').innerHTML=recent.slice(0,30).map(function(r){
-    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
+    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
   }).join('');
   status();
 }
@@ -235,7 +246,7 @@ function showWarn(code,w){
   l.classList.add('alarm');alarm();
 }
 function add(code){
-  code=String(code||'').trim();if(!code)return;if(!mode){$('last').textContent='Chọn Lần 1, Lần 2, Hoàn/Hủy hoặc Xuất kho ở trên trước khi quét';beepDup();return}if(/^KHO\|/i.test(code)){khoScan(code);return}if(mode==='xuat'){khoWrongMode(code);return}if(mode!=='hoan'&&!car){$('last').textContent='Chọn bên vận chuyển ở trên trước khi quét';beepDup();return}
+  code=String(code||'').trim();if(!code)return;if(/^DON-?NGOAI-?SAN$/i.test(code)){nsScan();return}if(!mode){$('last').textContent='Chọn Lần 1, Lần 2, Hoàn/Hủy hoặc Xuất kho ở trên trước khi quét';beepDup();return}if(/^KHO\|/i.test(code)){khoScan(code);return}if(mode==='xuat'){khoWrongMode(code);return}if(mode!=='hoan'&&!car){$('last').textContent='Chọn bên vận chuyển ở trên trước khi quét';beepDup();return}
   var hh=mode==='hoan',ic=hh?(isLink(code)?'':detectCar(code,RULES)):car;
   var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:code,ts:Date.now(),name:name,mode:mode,carrier:ic};it.warn=hh?(isLink(code)?'KHÔNG PHẢI MÃ ĐƠN':''):checkCode(code,car,RULES);
   queue.push(it);store.set('qdc_queue',queue);
@@ -272,7 +283,7 @@ function onScan(text){
   seen[code]=now;lockUntil=now+NEXT_GAP;
   add(code);
 }
-function rankCode(v){if(/^KHO\|/i.test(v))return 2;return isLink(v)?0:(detectCar(v,RULES)!=='VC#'?2:1)}
+function rankCode(v){if(/^KHO\|/i.test(v)||/^DON-?NGOAI-?SAN$/i.test(v))return 2;return isLink(v)?0:(detectCar(v,RULES)!=='VC#'?2:1)}
 function pickBest(list){
   var best=null,rank=-1;
   (list||[]).forEach(function(r){var v=String(r&&r.rawValue||'').trim();if(v.length<MIN_LEN)return;var k=rankCode(v);if(k>rank){rank=k;best=v}});
@@ -469,7 +480,7 @@ setInterval(flush,15000);
 window.addEventListener('online',flush);
 /* Chọn lần quét */
 var MODES={truoc:'LẦN 1 · TRƯỚC BÀN GIAO',luc:'LẦN 2 · LÚC BÀN GIAO',hoan:'HOÀN/HỦY · VỀ KHO',xuat:'XUẤT KHO · BÓC / XUẤT KIỆN'};
-function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?' · tự nhận bên VC · quét QR kho = nhập kho':mode==='xuat'?' · quét QR kho trên kiện':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''})}
+function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?' · tự nhận bên VC · quét QR kho = nhập kho':mode==='xuat'?' · quét QR kho trên kiện, chọn Trong sàn / Ngoài sàn':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''})}
 [].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
 function showCars(){[].forEach.call(document.querySelectorAll('.carbar'),function(box){box.innerHTML=CARS.map(function(x){return '<button type="button" data-c="'+esc(x)+'"'+(x===car?' class="on"':'')+'>'+esc(x)+'</button>'}).join('')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.carbar button');if(!b)return;car=b.dataset.c;store.set('qdc_car',car);showCars();showMode();if(!$('main').classList.contains('hide'))$('last').textContent='Đã chọn bên vận chuyển: '+car});
@@ -498,7 +509,7 @@ function khoScan(code){
     $('last').classList.add('alarm');flash('bad');alarm();khoLoad();return;
   }
   beepOk();flash('ok');
-  kCur={q:q,type:mode==='xuat'?'xuat':'nhap',qty:1,reason:'',n:it?it.n:q,t:it?it.t:null};
+  kCur={q:q,type:mode==='xuat'?'xuat':'nhap',qty:1,reason:'',san:'',n:it?it.n:q,t:it?it.t:null};
   khoOpen=true;khoShow();
 }
 function khoShow(){
@@ -507,7 +518,8 @@ function khoShow(){
   $('kTitle').textContent=xu?'XUẤT KHO':'NHẬP KHO';
   $('kName').textContent=x.n;$('kCode').textContent=x.q;
   $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> kiện';
-  $('kReasonBox').classList.toggle('hide',xu);
+  $('kReasonBox').classList.toggle('hide',xu);$('kSanBox').classList.toggle('hide',!xu);
+  [].forEach.call($('kSan').querySelectorAll('button'),function(b){b.classList.toggle('on',b.textContent===x.san)});
   $('kReasons').innerHTML=KREASONS.map(function(r){return '<button type="button"'+(r===x.reason?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
   $('kQty').textContent=x.qty;
   var m='';if(xu&&x.t!=null&&x.qty>x.t)m='Vượt tồn trên file ('+x.t+'). Vẫn ghi được, sẽ gắn cờ để kiểm kê.';
@@ -519,16 +531,18 @@ function khoClose(){khoOpen=false;kCur=null;$('khoBox').classList.add('hide');lo
 $('kMinus').addEventListener('click',function(){if(kCur&&kCur.qty>1){kCur.qty--;khoShow()}});
 $('kPlus').addEventListener('click',function(){if(kCur){kCur.qty++;khoShow()}});
 $('kReasons').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;kCur.reason=b.textContent;khoShow()});
+$('kSan').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;kCur.san=b.textContent;khoShow()});
 $('kCancel').addEventListener('click',function(){$('last').textContent='Đã huỷ, không ghi gì.';khoClose()});
 $('kOk').addEventListener('click',function(){
   var x=kCur;if(!x)return;
   if(x.type==='nhap'&&!x.reason){$('kMsg').textContent='Chọn lý do nhập trước khi xác nhận.';beepDup();return}
-  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:x.type,qty:x.qty,reason:x.reason,name:name,ts:Date.now()};
+  if(x.type==='xuat'&&!x.san){$('kMsg').textContent='Chọn Trong sàn hoặc Ngoài sàn trước khi xác nhận.';beepDup();return}
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:x.type,qty:x.qty,reason:x.type==='xuat'?x.san:x.reason,name:name,ts:Date.now()};
   khoQueue.push(it);store.set('qdc_kqueue',khoQueue);
-  recent.unshift({id:it.id,code:x.q+(x.type==='xuat'?'  −':'  +')+x.qty+' kiện',ts:it.ts,s:'wait',m:x.type==='xuat'?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
+  recent.unshift({id:it.id,code:x.q+(x.type==='xuat'?'  −':'  +')+x.qty+' kiện'+(x.type==='xuat'?' · '+x.san:''),ts:it.ts,s:'wait',m:x.type==='xuat'?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
   count++;
   $('last').classList.remove('alarm');
-  $('last').innerHTML=(x.type==='xuat'?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+x.qty+' kiện '+esc(x.n)+'</b>…';
+  $('last').innerHTML=(x.type==='xuat'?'Đang ghi xuất ('+esc(x.san.toLowerCase())+') ':'Đang ghi nhập ')+'<b>'+x.qty+' kiện '+esc(x.n)+'</b>…';
   khoClose();render();khoFlush();
 });
 function khoFlush(){
@@ -553,6 +567,39 @@ function khoFlush(){
   });
 }
 khoLoad();khoFlush();
+
+/* ---------- ĐƠN NGOÀI SÀN: quét QR DON-NGOAI-SAN → tạo mã NS-ngày-số, ghi vào QLY DON HANG ---------- */
+var nsQueue=store.get('qdc_nsq',[]), nsSending=false;
+function nsScan(){
+  beepOk();flash('ok');
+  khoOpen=true;$('nsNote').value='';$('nsBox').classList.remove('hide');
+}
+function nsClose(){khoOpen=false;$('nsBox').classList.add('hide');lockUntil=Date.now()+1500}
+$('nsCancel').addEventListener('click',function(){$('last').textContent='Đã huỷ, không tạo đơn ngoài sàn.';nsClose()});
+$('nsOk').addEventListener('click',function(){
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,note:$('nsNote').value.trim(),ts:Date.now()};
+  nsQueue.push(it);store.set('qdc_nsq',nsQueue);
+  recent.unshift({id:it.id,code:'Đơn ngoài sàn (đang tạo mã…)'+(it.note?' · '+it.note:''),ts:it.ts,s:'wait',m:'ns'});store.set('qdc_recent',recent.slice(0,30));
+  count++;$('last').classList.remove('alarm');$('last').innerHTML='Đang tạo đơn ngoài sàn…';
+  nsClose();render();nsFlush();
+});
+function nsFlush(){
+  if(nsSending||!nsQueue.length)return;
+  nsSending=true;
+  var batch=nsQueue.slice(0,10);
+  api({action:'addNgoaiSan',items:batch,pin:pin}).then(function(res){
+    var done={};(res||[]).forEach(function(x){done[x.id]=x});
+    nsQueue=nsQueue.filter(function(q){return !done[q.id]});store.set('qdc_nsq',nsQueue);
+    recent.forEach(function(r){var x=done[r.id];if(x){r.s='ok';r.code=x.code+(r.code.indexOf(' · ')>0?r.code.slice(r.code.indexOf(' · ')):'')}});store.set('qdc_recent',recent.slice(0,30));
+    batch.forEach(function(b){var x=done[b.id];if(x){$('last').innerHTML='Đã tạo đơn ngoài sàn <b>'+esc(x.code)+'</b>'+(b.note?' · '+esc(b.note):'')+'<br><small>Ghi mã này lên đơn nếu cần tra lại.</small>'}});
+    nsSending=false;render();nsFlush();
+  }).catch(function(err){
+    nsSending=false;
+    $('st').innerHTML='<span class="tag err">Chưa tạo được đơn ngoài sàn</span> '+esc(String(err&&err.message||err))+' — tự thử lại sau 5 giây.';
+    setTimeout(nsFlush,5000);
+  });
+}
+nsFlush();setInterval(nsFlush,15000);window.addEventListener('online',nsFlush);
 setInterval(khoFlush,15000);window.addEventListener('online',khoFlush);
 </script>
 </body>
