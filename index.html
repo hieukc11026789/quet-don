@@ -487,7 +487,7 @@ setInterval(flush,15000);
 window.addEventListener('online',flush);
 /* Chọn lần quét */
 var MODES={truoc:'LẦN 1 · TRƯỚC BÀN GIAO',luc:'LẦN 2 · LÚC BÀN GIAO',hoan:'NHẬP KHO',xuat:'XUẤT KHO · BÓC / XUẤT KIỆN'};
-function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?(sub==='moi'?' · NHẬP NGUYÊN KIỆN (hàng/nắp) · quét QR kho trên kiện rồi chọn lý do':' · ĐƠN HOÀN/HỦY · quét mã đơn hoàn/hủy, không cần chọn lý do'):mode==='xuat'?' · quét QR kho trên kiện, chọn Trong sàn / Ngoài sàn':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''});if(typeof showSubs==='function')showSubs()}
+function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?(sub==='moi'?' · NHẬP NGUYÊN KIỆN (hàng/nắp) · quét QR kho trên kiện rồi chọn lý do':' · ĐƠN HOÀN/HỦY · chỉ quét mã đơn hoàn/hủy, không cần chọn lý do (QR kho → bấm Nhập nguyên kiện)'):mode==='xuat'?' · quét QR kho trên kiện, chọn Trong sàn / Ngoài sàn':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''});if(typeof showSubs==='function')showSubs()}
 [].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
 var SUBS={hh:'Đơn hoàn/hủy',moi:'Nhập nguyên kiện'}, sub=store.get('qdc_sub','hh');if(!SUBS[sub])sub='hh';
 function showSubs(){[].forEach.call(document.querySelectorAll('.subbar'),function(box){box.style.display=mode==='hoan'?'':'none';box.innerHTML=Object.keys(SUBS).map(function(k){return '<button type="button" data-s="'+k+'"'+(k===sub?' class="on"':'')+'>'+SUBS[k]+(k==='moi'?'<small style="display:block;font-weight:400;font-size:12px;opacity:.85">hàng/nắp</small>':'')+'</button>'}).join('')})}
@@ -511,6 +511,10 @@ function khoScan(code){
   var q=String(code).trim().replace(/^KHO\|/i,'').toUpperCase();
   if(mode==='truoc'||mode==='luc'){
     $('last').innerHTML='⚠ ĐÂY LÀ MÃ KHO<br><b>'+esc(q)+'</b><br><small>Không ghi vào quét đơn. Muốn xuất kiện bấm nút Xuất kho, nhập kiện bấm Nhập kho.</small>';
+    $('last').classList.add('alarm');flash('bad');alarm();return;
+  }
+  if(mode==='hoan'&&sub!=='moi'){
+    $('last').innerHTML='⚠ ĐANG Ở ĐƠN HOÀN/HỦY<br><b>'+esc(q)+'</b><br><small>Đây là QR kho, KHÔNG ghi. Muốn nhập kiện nguyên thì bấm <b>Nhập nguyên kiện</b> rồi quét lại.</small>';
     $('last').classList.add('alarm');flash('bad');alarm();return;
   }
   var it=KHO&&KHO[q];
