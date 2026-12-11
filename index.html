@@ -73,7 +73,7 @@
     <h1>📷 Quét đơn giao ship bằng camera</h1>
     <label for="name">Tên người quét</label>
     <input id="name" type="text" autocomplete="off" placeholder="VD: Lan">
-    <div class="modebar"><button type="button" data-m="truoc">Lần 1<small>Trước bàn giao</small></button><button type="button" data-m="luc">Lần 2<small>Lúc bàn giao</small></button><button type="button" data-m="hoan">Nhập kho<small>Hoàn/Hủy · Nguyên kiện</small></button><button type="button" data-m="xuat">Xuất kho<small>Bóc / xuất kiện</small></button></div><div class="carbar"></div><div class="subbar"></div><div class="modetxt"></div>
+    <div class="modebar"><button type="button" data-m="truoc">Lần 1<small>Trước bàn giao</small></button><button type="button" data-m="luc">Lần 2<small>Lúc bàn giao</small></button><button type="button" data-m="hoan">Nhập kho<small>Đơn hoàn/hủy · Nguyên kiện</small></button><button type="button" data-m="xuat">Xuất kho<small>Bóc / xuất kiện</small></button></div><div class="carbar"></div><div class="subbar"></div><div class="modetxt"></div>
     <label for="pin">Mã PIN (nếu có)</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off">
     <button id="start" class="big">Bắt đầu quét</button>
@@ -82,7 +82,7 @@
 
   <!-- Màn hình quét -->
   <div id="main" class="hide">
-  <div class="modebar"><button type="button" data-m="truoc">Lần 1<small>Trước bàn giao</small></button><button type="button" data-m="luc">Lần 2<small>Lúc bàn giao</small></button><button type="button" data-m="hoan">Nhập kho<small>Hoàn/Hủy · Nguyên kiện</small></button><button type="button" data-m="xuat">Xuất kho<small>Bóc / xuất kiện</small></button></div><div class="carbar"></div><div class="subbar"></div><div class="modetxt"></div>
+  <div class="modebar"><button type="button" data-m="truoc">Lần 1<small>Trước bàn giao</small></button><button type="button" data-m="luc">Lần 2<small>Lúc bàn giao</small></button><button type="button" data-m="hoan">Nhập kho<small>Đơn hoàn/hủy · Nguyên kiện</small></button><button type="button" data-m="xuat">Xuất kho<small>Bóc / xuất kiện</small></button></div><div class="carbar"></div><div class="subbar"></div><div class="modetxt"></div>
     <div class="top">
       <span id="who"></span>
       <span>Đã quét: <span class="cnt" id="cnt">0</span></span>
@@ -487,9 +487,9 @@ setInterval(flush,15000);
 window.addEventListener('online',flush);
 /* Chọn lần quét */
 var MODES={truoc:'LẦN 1 · TRƯỚC BÀN GIAO',luc:'LẦN 2 · LÚC BÀN GIAO',hoan:'NHẬP KHO',xuat:'XUẤT KHO · BÓC / XUẤT KIỆN'};
-function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?(sub==='moi'?' · NHẬP NGUYÊN KIỆN (hàng/nắp) · chỉ quét QR kho trên kiện':' · HOÀN/HỦY · quét mã đơn hoàn, QR kho = nhập nguyên kiện'):mode==='xuat'?' · quét QR kho trên kiện, chọn Trong sàn / Ngoài sàn':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''});if(typeof showSubs==='function')showSubs()}
+function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?(sub==='moi'?' · NHẬP NGUYÊN KIỆN (hàng/nắp) · quét QR kho trên kiện rồi chọn lý do':' · ĐƠN HOÀN/HỦY · quét mã đơn hoàn/hủy, không cần chọn lý do'):mode==='xuat'?' · quét QR kho trên kiện, chọn Trong sàn / Ngoài sàn':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''});if(typeof showSubs==='function')showSubs()}
 [].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
-var SUBS={hh:'Hoàn/Hủy',moi:'Nhập nguyên kiện'}, sub=store.get('qdc_sub','hh');if(!SUBS[sub])sub='hh';
+var SUBS={hh:'Đơn hoàn/hủy',moi:'Nhập nguyên kiện'}, sub=store.get('qdc_sub','hh');if(!SUBS[sub])sub='hh';
 function showSubs(){[].forEach.call(document.querySelectorAll('.subbar'),function(box){box.style.display=mode==='hoan'?'':'none';box.innerHTML=Object.keys(SUBS).map(function(k){return '<button type="button" data-s="'+k+'"'+(k===sub?' class="on"':'')+'>'+SUBS[k]+(k==='moi'?'<small style="display:block;font-weight:400;font-size:12px;opacity:.85">hàng/nắp</small>':'')+'</button>'}).join('')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.subbar button');if(!b)return;sub=b.dataset.s;store.set('qdc_sub',sub);showSubs();showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Nhập kho: đã chọn '+SUBS[sub]+(sub==='moi'?' – chỉ quét QR kho trên kiện':'')}});
 function showCars(){[].forEach.call(document.querySelectorAll('.carbar'),function(box){box.innerHTML=CARS.map(function(x){return '<button type="button" data-c="'+esc(x)+'"'+(x===car?' class="on"':'')+'>'+esc(x)+'</button>'}).join('')})}
@@ -500,11 +500,11 @@ showMode();
 api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
-var KREASONS=['Đơn hoàn hủy nguyên kiện','Nhập mới','Khác'];
+var KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác'];
 var KHO=store.get('qdc_kho',null), khoQueue=store.get('qdc_kqueue',[]), khoSending=false, khoOpen=false, kCur=null;
 function khoLoad(){api({action:'getKho'}).then(function(list){var m={};(list||[]).forEach(function(x){m[x.q]=x});KHO=m;store.set('qdc_kho',m)}).catch(function(){})}
 function khoWrongMode(code){
-  $('last').innerHTML='⚠ ĐANG Ở '+(mode==='xuat'?'CHẾ ĐỘ XUẤT KHO':'NHẬP KHO · NHẬP NGUYÊN KIỆN')+'<br><b>'+esc(code)+'</b><br><small>Đây không phải QR kho, KHÔNG ghi. Muốn quét đơn thì bấm Lần 1 / Lần 2'+(mode==='xuat'?' / Nhập kho → Hoàn/Hủy':' hoặc chọn Hoàn/Hủy')+'.</small>';
+  $('last').innerHTML='⚠ ĐANG Ở '+(mode==='xuat'?'CHẾ ĐỘ XUẤT KHO':'NHẬP KHO · NHẬP NGUYÊN KIỆN')+'<br><b>'+esc(code)+'</b><br><small>Đây không phải QR kho, KHÔNG ghi. Muốn quét đơn thì bấm Lần 1 / Lần 2'+(mode==='xuat'?' / Nhập kho → Đơn hoàn/hủy':' hoặc chọn Đơn hoàn/hủy')+'.</small>';
   $('last').classList.add('alarm');flash('bad');alarm();
 }
 function khoScan(code){
@@ -520,16 +520,16 @@ function khoScan(code){
   }
   beepOk();flash('ok');
   var moi=mode==='hoan'&&sub==='moi';
-  kCur={q:q,type:mode==='xuat'?'xuat':'nhap',qty:1,reason:moi?'Nhập nguyên kiện':'',moi:moi,san:'',n:it?it.n:q,t:it?it.t:null};
+  kCur={q:q,type:mode==='xuat'?'xuat':'nhap',qty:1,reason:moi?'':'Hoàn/hủy nguyên kiện',moi:moi,san:'',n:it?it.n:q,t:it?it.t:null};
   khoOpen=true;khoShow();
 }
 function khoShow(){
   var x=kCur,xu=x.type==='xuat';
   $('kCard').className='kcard '+(xu?'xuat':'nhap');
-  $('kTitle').textContent=xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'NHẬP KHO · HOÀN/HỦY';
+  $('kTitle').textContent=xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
   $('kName').textContent=x.n;$('kCode').textContent=x.q;
   $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> kiện';
-  $('kReasonBox').classList.toggle('hide',xu||!!x.moi);$('kSanBox').classList.toggle('hide',!xu);
+  $('kReasonBox').classList.toggle('hide',xu||!x.moi);$('kSanBox').classList.toggle('hide',!xu);
   [].forEach.call($('kSan').querySelectorAll('button'),function(b){b.classList.toggle('on',b.textContent===x.san)});
   $('kReasons').innerHTML=KREASONS.map(function(r){return '<button type="button"'+(r===x.reason?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
   $('kQty').textContent=x.qty;
