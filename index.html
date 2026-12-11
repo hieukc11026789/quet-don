@@ -60,7 +60,7 @@
   .kbtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}.kbtns button{min-height:56px;font-size:18px}
   .kcard.xuat #kOk{background:#c62828}.kcard.nhap #kOk{background:#2e7d32}
   #kSan button{min-height:60px;font-size:18px;font-weight:700}#kSan button.on{background:#c62828;border-color:#ef5350;color:#fff}
-  .kcard.ns{border-top-color:#f9a825}#nsNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.ns #nsOk{background:#f9a825;color:#111;font-weight:800}
+  .kcard.ns{border-top-color:#f9a825}#nsNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.ns #nsOk{background:#f9a825;color:#111;font-weight:800}.kcard.nap{border-top-color:#26a69a}#napNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.nap #napOk{background:#26a69a;color:#fff;font-weight:800}
   #kMsg{margin-top:10px;font-size:14px;color:#ffb74d;min-height:18px;line-height:1.4}
 .modebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.modebar button{min-height:52px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd;line-height:1.2}.modebar button small{display:block;font-weight:400;font-size:12px;opacity:.85}.modebar button.on[data-m=truoc]{background:#0b6e8a;border-color:#1aa3c9;color:#fff}.modebar button.on[data-m=luc]{background:#ff4f00;border-color:#ff4f00;color:#fff}.modebar button.on[data-m=hoan]{background:#6a3d9a;border-color:#9b6bd1;color:#fff}.modetxt.hoan{color:#c9a6f0}.modebar button.on[data-m=xuat]{background:#c62828;border-color:#ef5350;color:#fff}.modetxt.xuat{color:#ff8a80}.carbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.carbar button{flex:1 1 28%;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.subbar{display:flex;gap:8px;margin:0 0 10px}.subbar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.subbar button.on{background:#6a3d9a;border-color:#c9a6f0;color:#fff}.carbar button.on{background:#fff;border-color:#fff;color:#111}.ctag{font-size:12px;color:#888;margin-left:6px}.modetxt{font-weight:700;font-size:15px;margin:0 0 8px}.modetxt.truoc{color:#5fd0f0}.modetxt.luc{color:#ff8a50}
 </style>
@@ -119,6 +119,13 @@
       <div class="klbl">Tên khách / SĐT / ghi chú (không bắt buộc)</div>
       <input id="nsNote" type="text" autocomplete="off" maxlength="120" placeholder="VD: chị Hoa 0912…">
       <div class="kbtns"><button type="button" class="sec" id="nsCancel">Huỷ</button><button type="button" id="nsOk">Tạo đơn</button></div>
+    </div></div>
+    <div id="napBox" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px"><div class="kcard nap">
+      <div style="font-size:22px;font-weight:800;margin-bottom:6px;color:#80cbc4">NHẬP KHO NẮP</div>
+      <div style="color:#ddd;font-size:15px;line-height:1.45">Ghi mốc giờ bắt đầu kiểm nắp lô nhập vào file <b>Tồn kho</b> (tab Nhập kho nắp). <b>Không</b> cộng vào tồn.</div>
+      <div class="klbl">NCC / lô hàng / ghi chú</div>
+      <input id="napNote" type="text" autocomplete="off" maxlength="160" placeholder="VD: Phương – lô 11/12, nắp thiếc P58">
+      <div class="kbtns"><button type="button" class="sec" id="napCancel">Huỷ</button><button type="button" id="napOk">Ghi mốc</button></div>
     </div></div>
     <div id="last">Đưa mã vạch trên phiếu vào khung hình. Quét xong tự kêu "bíp", đưa phiếu tiếp theo vào là được.</div>
     <div id="st"></div>
@@ -186,7 +193,7 @@ function tag(r){return r.s==='dup'?'<span class="tag dup">TRÙNG</span>':r.s==='
 function render(){
   $('cnt').textContent=count;
   $('list').innerHTML=recent.slice(0,30).map(function(r){
-    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
+    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':r.m==='nap'?'NHẬP NẮP':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
   }).join('');
   status();
 }
@@ -246,7 +253,7 @@ function showWarn(code,w){
   l.classList.add('alarm');alarm();
 }
 function add(code){
-  code=String(code||'').trim();if(!code)return;if(/^DON-?NGOAI-?SAN$/i.test(code)){nsScan();return}if(!mode){$('last').textContent='Chọn Lần 1, Lần 2, Nhập kho hoặc Xuất kho ở trên trước khi quét';beepDup();return}if(/^KHO\|/i.test(code)){khoScan(code);return}if(mode==='xuat'||(mode==='hoan'&&sub==='moi')){khoWrongMode(code);return}if(mode!=='hoan'&&!car){$('last').textContent='Chọn bên vận chuyển ở trên trước khi quét';beepDup();return}
+  code=String(code||'').trim();if(!code)return;if(/^DON-?NGOAI-?SAN$/i.test(code)){nsScan();return}if(/^NHAP-?KHO-?NAP$/i.test(code)){napScan();return}if(!mode){$('last').textContent='Chọn Lần 1, Lần 2, Nhập kho hoặc Xuất kho ở trên trước khi quét';beepDup();return}if(/^KHO\|/i.test(code)){khoScan(code);return}if(mode==='xuat'||(mode==='hoan'&&sub==='moi')){khoWrongMode(code);return}if(mode!=='hoan'&&!car){$('last').textContent='Chọn bên vận chuyển ở trên trước khi quét';beepDup();return}
   var hh=mode==='hoan',ic=hh?(isLink(code)?'':detectCar(code,RULES)):car;
   var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:code,ts:Date.now(),name:name,mode:mode,carrier:ic};it.warn=hh?(isLink(code)?'KHÔNG PHẢI MÃ ĐƠN':''):checkCode(code,car,RULES);
   queue.push(it);store.set('qdc_queue',queue);
@@ -283,7 +290,7 @@ function onScan(text){
   seen[code]=now;lockUntil=now+NEXT_GAP;
   add(code);
 }
-function rankCode(v){if(/^KHO\|/i.test(v)||/^DON-?NGOAI-?SAN$/i.test(v))return 2;return isLink(v)?0:(detectCar(v,RULES)!=='VC#'?2:1)}
+function rankCode(v){if(/^KHO\|/i.test(v)||/^DON-?NGOAI-?SAN$/i.test(v)||/^NHAP-?KHO-?NAP$/i.test(v))return 2;return isLink(v)?0:(detectCar(v,RULES)!=='VC#'?2:1)}
 function pickBest(list){
   var best=null,rank=-1;
   (list||[]).forEach(function(r){var v=String(r&&r.rawValue||'').trim();if(v.length<MIN_LEN)return;var k=rankCode(v);if(k>rank){rank=k;best=v}});
@@ -605,6 +612,42 @@ function nsFlush(){
 }
 nsFlush();setInterval(nsFlush,15000);window.addEventListener('online',nsFlush);
 setInterval(khoFlush,15000);window.addEventListener('online',khoFlush);
+/* ---------- NHẬP KHO NẮP: quét tem NHAP-KHO-NAP ở chế độ Nhập kho → ghi mốc giờ + NCC/lô vào file Tồn kho (tab Nhập kho nắp) ---------- */
+var napQueue=store.get('qdc_napq',[]), napSending=false;
+function napScan(){
+  if(mode!=='hoan'){
+    $('last').innerHTML='⚠ ĐÂY LÀ TEM NHẬP KHO NẮP<br><small>Không ghi. Bấm nút <b>Nhập kho</b> ở trên rồi quét lại tem.</small>';
+    $('last').classList.add('alarm');flash('bad');alarm();return;
+  }
+  beepOk();flash('ok');
+  khoOpen=true;$('napNote').value='';$('napBox').classList.remove('hide');
+}
+function napClose(){khoOpen=false;$('napBox').classList.add('hide');lockUntil=Date.now()+1500}
+$('napCancel').addEventListener('click',function(){$('last').textContent='Đã huỷ, không ghi nhập kho nắp.';napClose()});
+$('napOk').addEventListener('click',function(){
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,note:$('napNote').value.trim(),ts:Date.now()};
+  napQueue.push(it);store.set('qdc_napq',napQueue);
+  recent.unshift({id:it.id,code:'Nhập kho nắp'+(it.note?' · '+it.note:''),ts:it.ts,s:'wait',m:'nap'});store.set('qdc_recent',recent.slice(0,30));
+  count++;$('last').classList.remove('alarm');$('last').innerHTML='Đang ghi mốc nhập kho nắp…';
+  napClose();render();napFlush();
+});
+function napFlush(){
+  if(napSending||!napQueue.length)return;
+  napSending=true;
+  var batch=napQueue.slice(0,10);
+  api({action:'addNhapNap',items:batch,pin:pin}).then(function(res){
+    var done={};(res||[]).forEach(function(x){done[x.id]=x});
+    napQueue=napQueue.filter(function(q){return !done[q.id]});store.set('qdc_napq',napQueue);
+    recent.forEach(function(r){if(done[r.id])r.s='ok'});store.set('qdc_recent',recent.slice(0,30));
+    batch.forEach(function(b){if(done[b.id]){$('last').innerHTML='Đã ghi mốc <b>nhập kho nắp</b> lúc '+hhmm(b.ts)+(b.note?' · '+esc(b.note):'')+'<br><small>Bắt đầu kiểm nắp.</small>'}});
+    napSending=false;render();napFlush();
+  }).catch(function(err){
+    napSending=false;
+    $('st').innerHTML='<span class="tag err">Chưa ghi được nhập kho nắp</span> '+esc(String(err&&err.message||err))+' — tự thử lại sau 5 giây.';
+    setTimeout(napFlush,5000);
+  });
+}
+napFlush();setInterval(napFlush,15000);window.addEventListener('online',napFlush);
 </script>
 </body>
 </html>
