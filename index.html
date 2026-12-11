@@ -500,7 +500,7 @@ showMode();
 api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
-var KREASONS=['Khách hoàn nguyên kiện','Đơn hủy nguyên kiện','Nhập tạm','Khác'];
+var KREASONS=['Đơn hoàn hủy nguyên kiện','Nhập mới','Khác'];
 var KHO=store.get('qdc_kho',null), khoQueue=store.get('qdc_kqueue',[]), khoSending=false, khoOpen=false, kCur=null;
 function khoLoad(){api({action:'getKho'}).then(function(list){var m={};(list||[]).forEach(function(x){m[x.q]=x});KHO=m;store.set('qdc_kho',m)}).catch(function(){})}
 function khoWrongMode(code){
