@@ -70,6 +70,8 @@
   #manList button .n{font-size:18px;line-height:1.3}#manList button .n mark{background:#f9a825;color:#111;border-radius:3px;padding:0 1px}
   #manList button .c{font-size:12px;color:#999;font-weight:400;margin-top:2px}
   #manList .empty{color:#999;font-size:14px;padding:8px 2px}
+  #manList button.nap{border-color:#26a69a}#manList button.nap .n{color:#80cbc4}
+  body.manual #main .modebar button[data-m=truoc],body.manual #main .modebar button[data-m=luc],body.manual #main .subbar button[data-s=hh]{opacity:.25;filter:grayscale(1);pointer-events:none}
 </style>
 </head>
 <body>
@@ -481,7 +483,7 @@ $('photo').addEventListener('change',function(){
 var manual=false;
 function manualOk(){return mode==='xuat'||mode==='hoan'}
 function setManual(on){
-  manual=!!on;
+  manual=!!on;document.body.classList.toggle('manual',manual);
   $('camBox').classList.toggle('hide',manual);$('camCtr').classList.toggle('hide',manual);$('manBox').classList.toggle('hide',!manual);
   if(manual){
     stopCam();paused=false;$('paused').classList.add('hide');$('pauseBtn').textContent='⏸ Tạm dừng';
@@ -510,14 +512,17 @@ function manSearch(){
   var box=$('manList'),q=fold($('manQ').value).trim();
   if(!KHO){box.innerHTML='<div class="empty">Đang tải danh mục hàng…</div>';return}
   var toks=q.split(/\s+/).filter(Boolean);
-  if(!toks.length){box.innerHTML='<div class="empty">Gõ từ khóa bất kỳ có trong tên hàng (không cần dấu). Gõ nhiều từ để lọc hẹp hơn.</div>';return}
+  var napOn=mode==='hoan'&&toks.every(function(t){return 'nhap kho nap'.indexOf(t)>=0});
+  var napH=napOn?'<button type="button" class="nap" data-nap="1"><div class="n">🔩 '+(toks.length?hilite('Nhập kho nắp',toks):'Nhập kho nắp')+'</div><div class="c">Ghi mốc giờ bắt đầu kiểm nắp lô nhập · không cộng tồn</div></button>':'';
+  if(!toks.length){box.innerHTML=napH+'<div class="empty">Gõ từ khóa bất kỳ có trong tên hàng (không cần dấu). Gõ nhiều từ để lọc hẹp hơn.</div>';return}
   var res=Object.keys(KHO).map(function(k){return KHO[k]}).filter(function(x){var h=fold(x.n)+' '+fold(x.q);return toks.every(function(t){return h.indexOf(t)>=0})});
   res.sort(function(a,b){return String(a.n).localeCompare(String(b.n),'vi',{numeric:true})});
-  if(!res.length){box.innerHTML='<div class="empty">Không có hàng nào khớp "'+esc($('manQ').value)+'".</div>';return}
-  box.innerHTML=res.slice(0,40).map(function(x){return '<button type="button" data-q="'+esc(x.q)+'"><div class="n">'+hilite(String(x.n||x.q),toks)+'</div><div class="c">'+esc(x.q)+(x.t!=null&&x.t!==''?' · tồn '+esc(x.t)+' kiện':'')+'</div></button>'}).join('')+(res.length>40?'<div class="empty">Còn '+(res.length-40)+' kết quả, gõ thêm từ để lọc.</div>':'');
+  if(!res.length){box.innerHTML=napH+(napH?'':'<div class="empty">Không có hàng nào khớp "'+esc($('manQ').value)+'".</div>');return}
+  box.innerHTML=napH+res.slice(0,40).map(function(x){return '<button type="button" data-q="'+esc(x.q)+'"><div class="n">'+hilite(String(x.n||x.q),toks)+'</div><div class="c">'+esc(x.q)+(x.t!=null&&x.t!==''?' · tồn '+esc(x.t)+' kiện':'')+'</div></button>'}).join('')+(res.length>40?'<div class="empty">Còn '+(res.length-40)+' kết quả, gõ thêm từ để lọc.</div>':'');
 }
 $('manQ').addEventListener('input',manSearch);
 $('manList').addEventListener('click',function(e){
+  if(e.target.closest&&e.target.closest('button[data-nap]')){initAudio();napScan();return}
   var b=e.target.closest&&e.target.closest('button[data-q]');if(!b)return;
   initAudio();
   if(!manualOk()){$('last').textContent='Gõ tay chỉ dùng cho Xuất kho / Nhập nguyên kiện.';beepDup();return}
@@ -542,7 +547,7 @@ function go(b,m){
 $('start').addEventListener('click',function(){go(this,false)});
 $('manualBtn').addEventListener('click',function(){go(this,true)});
 $('change').addEventListener('click',function(){
-  manual=false;stopCam();$('main').classList.add('hide');$('setup').classList.remove('hide');
+  manual=false;document.body.classList.remove('manual');stopCam();$('main').classList.add('hide');$('setup').classList.remove('hide');
 });
 render();
 setInterval(flush,15000);
@@ -550,10 +555,10 @@ window.addEventListener('online',flush);
 /* Chọn lần quét */
 var MODES={truoc:'LẦN 1 · TRƯỚC BÀN GIAO',luc:'LẦN 2 · LÚC BÀN GIAO',hoan:'NHẬP KHO',xuat:'XUẤT KHO · BÓC / XUẤT KIỆN'};
 function showMode(){[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.classList.toggle('on',b.dataset.m===mode)});[].forEach.call(document.querySelectorAll('.modetxt'),function(t){t.className='modetxt '+(mode||'');t.textContent=mode?'Đang quét: '+MODES[mode]+(mode==='hoan'?(sub==='moi'?' · NHẬP NGUYÊN KIỆN (hàng/nắp) · quét QR kho trên kiện rồi chọn lý do':' · ĐƠN HOÀN/HỦY · chỉ quét mã đơn hoàn/hủy, không cần chọn lý do (QR kho → bấm Nhập nguyên kiện)'):mode==='xuat'?' · quét QR kho trên kiện, chọn số kiện rồi xác nhận':(car?' · '+car:' · CHƯA CHỌN BÊN VC')):''});[].forEach.call(document.querySelectorAll('.carbar'),function(b){b.style.display=(mode==='hoan'||mode==='xuat')?'none':''});if(typeof showSubs==='function')showSubs();if(typeof manual!=='undefined'&&manual&&(!manualOk()||(mode==='hoan'&&sub!=='moi')))setManual(false)}
-[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){mode=b.dataset.m;store.set('qdc_mode',mode);if(manual&&mode==='hoan'){sub='moi';store.set('qdc_sub',sub)}showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
+[].forEach.call(document.querySelectorAll('.modebar button'),function(b){b.addEventListener('click',function(){if(manual&&(b.dataset.m==='truoc'||b.dataset.m==='luc'))return;mode=b.dataset.m;store.set('qdc_mode',mode);if(manual&&mode==='hoan'){sub='moi';store.set('qdc_sub',sub)}showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Đã chuyển sang '+MODES[mode].toLowerCase()}})});
 var SUBS={hh:'Đơn hoàn/hủy',moi:'Nhập nguyên kiện'}, sub=store.get('qdc_sub','hh');if(!SUBS[sub])sub='hh';
 function showSubs(){[].forEach.call(document.querySelectorAll('.subbar'),function(box){box.style.display=mode==='hoan'?'':'none';box.innerHTML=Object.keys(SUBS).map(function(k){return '<button type="button" data-s="'+k+'"'+(k===sub?' class="on"':'')+'>'+SUBS[k]+(k==='moi'?'<small style="display:block;font-weight:400;font-size:12px;opacity:.85">hàng/nắp</small>':'')+'</button>'}).join('')})}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.subbar button');if(!b)return;sub=b.dataset.s;store.set('qdc_sub',sub);showSubs();showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Nhập kho: đã chọn '+SUBS[sub]+(sub==='moi'?' – chỉ quét QR kho trên kiện':'')}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.subbar button');if(!b)return;if(manual&&b.dataset.s==='hh')return;sub=b.dataset.s;store.set('qdc_sub',sub);showSubs();showMode();if(!$('main').classList.contains('hide')){count=0;counted={};render();$('last').textContent='Nhập kho: đã chọn '+SUBS[sub]+(sub==='moi'?' – chỉ quét QR kho trên kiện':'')}});
 function showCars(){[].forEach.call(document.querySelectorAll('.carbar'),function(box){box.innerHTML=CARS.map(function(x){return '<button type="button" data-c="'+esc(x)+'"'+(x===car?' class="on"':'')+'>'+esc(x)+'</button>'}).join('')})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.carbar button');if(!b)return;car=b.dataset.c;store.set('qdc_car',car);showCars();showMode();if(!$('main').classList.contains('hide'))$('last').textContent='Đã chọn bên vận chuyển: '+car});
 showCars();
@@ -696,6 +701,7 @@ $('napOk').addEventListener('click',function(){
   recent.unshift({id:it.id,code:'Nhập kho nắp'+(it.note?' · '+it.note:''),ts:it.ts,s:'wait',m:'nap'});store.set('qdc_recent',recent.slice(0,30));
   count++;$('last').classList.remove('alarm');$('last').innerHTML='Đang ghi mốc nhập kho nắp…';
   napClose();render();napFlush();
+  if(manual){$('manQ').value='';manSearch()}
 });
 function napFlush(){
   if(napSending||!napQueue.length)return;
