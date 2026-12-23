@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Điều chỉnh tồn kho</title>
+<title>Chỉnh tồn kho thực</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   *{box-sizing:border-box}
@@ -44,7 +44,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>Điều chỉnh tồn kho</h1>
+    <h1>Chỉnh tồn kho thực</h1>
     <p class="hint">Đếm được bao nhiêu gõ bấy nhiêu vào <b>Tồn thực</b>, hết hàng gõ 0. Mã nào không đếm thì để trống.</p>
     <div class="row">
       <input id="name" autocomplete="off" placeholder="Tên b" aria-label="Tên người chỉnh">
@@ -155,7 +155,8 @@ $('no').addEventListener('click',function(){$('ask').hidden=true});
 $('yes').addEventListener('click',function(){
   $('ask').hidden=true;
   var who=$('name').value.trim();
-  SENT=diffs().map(function(x){var d=D[x.q],k=d.v-d.t;return {id:newId(),code:x.q,type:k>0?'nhap':'xuat',qty:Math.abs(k),reason:'Điều chỉnh: máy '+d.t+' → thực '+d.v,name:who,ts:Date.now(),manual:1}});
+  // Máy chủ luôn ghi lý do phiếu xuất là "Bóc / xuất kiện", nên phiếu chỉnh giảm kèm nội dung chỉnh vào tên người quét
+  SENT=diffs().map(function(x){var d=D[x.q],k=d.v-d.t;return {id:newId(),code:x.q,type:k>0?'nhap':'xuat',qty:Math.abs(k),reason:'Chỉnh tồn kho thực: máy '+d.t+' → thực '+d.v,name:k>0?who:who+' (chỉnh tồn '+d.t+' → '+d.v+')',ts:Date.now(),manual:1}});
   store.set('dc_sent',SENT);send();
 });
 function send(){

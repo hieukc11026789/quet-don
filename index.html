@@ -132,7 +132,7 @@
       <div class="kqty"><button type="button" id="kMinus">−</button><span id="kQty">1</span><input id="kReal" class="hide" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="?"><button type="button" id="kPlus">+</button></div>
       <div id="kMsg"></div>
       <div class="kbtns"><button type="button" class="sec" id="kCancel">Huỷ</button><button type="button" id="kOk">Xác nhận</button></div>
-      <a id="kBulk" class="hide" href="dieu-chinh.html">Nhiều mã lệch? Mở bảng điều chỉnh hàng loạt</a>
+      <a id="kBulk" class="hide" href="dieu-chinh.html">Nhiều mã lệch? Mở bảng chỉnh hàng loạt</a>
     </div></div>
     <div id="nsBox" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px"><div class="kcard ns">
       <div style="font-size:22px;font-weight:800;margin-bottom:6px;color:#ffd54f">ĐƠN NGOÀI SÀN MỚI</div>
@@ -214,7 +214,7 @@ function tag(r){return r.s==='dup'?'<span class="tag dup">TRÙNG</span>':r.s==='
 function render(){
   $('cnt').textContent=count;
   $('list').innerHTML=recent.slice(0,30).map(function(r){
-    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='dc'?'ĐIỀU CHỈNH':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':r.m==='nap'?'NHẬP NẮP':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
+    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='dc'?'CHỈNH TỒN':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':r.m==='nap'?'NHẬP NẮP':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
   }).join('');
   status();
 }
@@ -572,7 +572,7 @@ showMode();
 api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
-var DC='Điều chỉnh', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC];
+var DC='Chỉnh tồn kho thực', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC];
 var DC_ASK=5;   // Lệch từ số này trở lên thì hỏi lại 1 lần
 var KHO=store.get('qdc_kho',null), khoQueue=store.get('qdc_kqueue',[]), khoSending=false, khoOpen=false, kCur=null;
 function khoLoad(){api({action:'getKho'}).then(function(list){var m={};(list||[]).forEach(function(x){m[x.q]=x});KHO=m;store.set('qdc_kho',m);if(manual)manSearch()}).catch(function(){})}
@@ -603,7 +603,7 @@ function khoScan(code){
 function khoShow(){
   var x=kCur,xu=x.type==='xuat';
   $('kCard').className='kcard '+(x.dc?'dc':xu?'xuat':'nhap');
-  $('kTitle').textContent=x.dc?'ĐIỀU CHỈNH TỒN':xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
+  $('kTitle').textContent=x.dc?'CHỈNH TỒN KHO THỰC':xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
   $('kName').textContent=x.n;$('kCode').textContent=x.q;
   $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> kiện';
   $('kReasonBox').classList.toggle('hide',xu||!x.moi);$('kSanBox').classList.add('hide');
@@ -621,9 +621,9 @@ function khoShow(){
   $('kOk').textContent=xu?'Xác nhận xuất':'Xác nhận nhập';
   $('khoBox').classList.remove('hide');
 }
-/* Điều chỉnh: gõ tồn thực, máy tự ghi phần chênh (+ nhập / − xuất) để tồn máy = tồn thực */
+/* Chỉnh tồn kho thực: gõ tồn thực, máy tự ghi phần chênh (+ nhập / − xuất) để tồn máy = tồn thực */
 function dcNum(v){v=String(v==null?'':v).trim();return /^\d{1,5}$/.test(v)?+v:null}
-function dcReason(t,real){return 'Điều chỉnh: máy '+t+' → thực '+real}
+function dcReason(t,real){return DC+': máy '+t+' → thực '+real}
 function dcStart(){
   var x=kCur;x.dc=true;x.reason=DC;x.real='';x.ask=false;x.fresh=false;x.err='';$('kReal').value='';khoShow();$('kReal').focus();dcFetch(x);
 }
@@ -657,7 +657,7 @@ function dcSave(){
   var d=n-x.t;
   if(!d){$('last').classList.remove('alarm');$('last').innerHTML='<b>'+esc(x.n)+'</b> tồn máy đã đúng '+esc(n)+', không ghi gì.';khoClose();return}
   if(Math.abs(d)>=DC_ASK&&!x.ask){x.ask=true;dcShow();beepDup();return}
-  khoPush({type:d>0?'nhap':'xuat',qty:Math.abs(d),reason:dcReason(x.t,n)},'Điều chỉnh '+x.t+' → '+n);
+  khoPush({type:d>0?'nhap':'xuat',qty:Math.abs(d),reason:dcReason(x.t,n)},'Chỉnh tồn '+x.t+' → '+n);
 }
 function khoClose(){khoOpen=false;kCur=null;$('khoBox').classList.add('hide');lockUntil=Date.now()+1500}
 function dcStep(k){var n=dcNum(kCur.real);kCur.real=String(Math.max(0,(n==null?Math.max(0,Number(kCur.t)||0):n)+k));$('kReal').value=kCur.real;kCur.ask=false;dcShow()}
@@ -672,14 +672,15 @@ $('kOk').addEventListener('click',function(){
   if(x.type==='nhap'&&!x.reason){$('kMsg').textContent='Chọn lý do nhập trước khi xác nhận.';beepDup();return}
   khoPush({type:x.type,qty:x.qty,reason:x.type==='xuat'?x.san:x.reason},'');
 });
+/* Máy chủ luôn ghi lý do phiếu xuất là "Bóc / xuất kiện", nên phiếu chỉnh giảm kèm nội dung chỉnh vào tên người quét */
 function khoPush(o,dc){
   var x=kCur,xu=o.type==='xuat';
-  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:o.type,qty:o.qty,reason:o.reason,name:name,ts:Date.now()};if(x.manual)it.manual=1;if(dc)it.dc=dc;
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:o.type,qty:o.qty,reason:o.reason,name:dc&&xu?name+' ('+dc.toLowerCase()+')':name,ts:Date.now()};if(x.manual)it.manual=1;if(dc)it.dc=dc;
   khoQueue.push(it);store.set('qdc_kqueue',khoQueue);
   recent.unshift({id:it.id,code:x.q+(xu?'  −':'  +')+o.qty+' kiện'+(dc?' · '+dc:xu&&x.san?' · '+x.san:'')+(x.manual?' · gõ tay':''),ts:it.ts,s:'wait',m:dc?'dc':xu?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
   count++;
   $('last').classList.remove('alarm');
-  $('last').innerHTML=dc?'Đang điều chỉnh <b>'+esc(x.n)+'</b>…':(xu?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+o.qty+' kiện '+esc(x.n)+'</b>…';
+  $('last').innerHTML=dc?'Đang chỉnh tồn <b>'+esc(x.n)+'</b>…':(xu?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+o.qty+' kiện '+esc(x.n)+'</b>…';
   khoClose();render();khoFlush();
   if(manual){$('manQ').value='';manSearch();$('manQ').focus()}
 }
@@ -693,7 +694,7 @@ function khoFlush(){
     recent.forEach(function(r){if(done[r.id])r.s='ok'});store.set('qdc_recent',recent.slice(0,30));
     batch.forEach(function(b){var x=done[b.id];if(!x)return;
       if(KHO&&KHO[x.q]&&x.t!==''){KHO[x.q].t=x.t;store.set('qdc_kho',KHO)}
-      var msg=b.dc?'Đã điều chỉnh <b>'+esc(x.n)+'</b>'+(x.t!==''?' – tồn máy giờ là '+esc(x.t):''):(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' kiện <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t):'');
+      var msg=b.dc?'Đã chỉnh tồn <b>'+esc(x.n)+'</b>'+(x.t!==''?' – tồn máy giờ là '+esc(x.t):''):(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' kiện <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t):'');
       if(x.warn){$('last').innerHTML='⚠ '+esc(x.warn)+'<br>'+msg;$('last').classList.add('alarm');alarm()}
       else{$('last').innerHTML=msg;$('last').classList.remove('alarm')}
     });
