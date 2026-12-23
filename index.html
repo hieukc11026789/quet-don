@@ -61,6 +61,9 @@
   .kcard.xuat #kOk{background:#c62828}.kcard.nhap #kOk{background:#2e7d32}
   #kSan button{min-height:60px;font-size:18px;font-weight:700}#kSan button.on{background:#c62828;border-color:#ef5350;color:#fff}
   .kcard.ns{border-top-color:#f9a825}#nsNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.ns #nsOk{background:#f9a825;color:#111;font-weight:800}.kcard.nap{border-top-color:#26a69a}#napNote{width:100%;font-size:17px;padding:12px;border-radius:10px;border:2px solid #444;background:#111;color:#fff;margin-top:6px;box-sizing:border-box}.kcard.nap #napOk{background:#26a69a;color:#fff;font-weight:800}
+  .kcard.dc{border-top-color:#1e88e5}.kcard.dc #kTitle{color:#90caf9}.kcard.dc #kOk{background:#1e88e5}.kcard.dc .kreasons button.on{background:#1e88e5;border-color:#90caf9}
+  #kReal{width:130px;height:64px;font-size:36px;font-weight:800;text-align:center;border-radius:10px;border:2px solid #1e88e5;background:#111;color:#fff}
+  #kBulk{display:block;margin-top:12px;color:#90caf9;font-size:14px;text-align:center}
   #kMsg{margin-top:10px;font-size:14px;color:#ffb74d;min-height:18px;line-height:1.4}
 .modebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.modebar button{min-height:52px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd;line-height:1.2}.modebar button small{display:block;font-weight:400;font-size:12px;opacity:.85}.modebar button.on[data-m=truoc]{background:#0b6e8a;border-color:#1aa3c9;color:#fff}.modebar button.on[data-m=luc]{background:#ff4f00;border-color:#ff4f00;color:#fff}.modebar button.on[data-m=hoan]{background:#6a3d9a;border-color:#9b6bd1;color:#fff}.modetxt.hoan{color:#c9a6f0}.modebar button.on[data-m=xuat]{background:#c62828;border-color:#ef5350;color:#fff}.modetxt.xuat{color:#ff8a80}.carbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.carbar button{flex:1 1 28%;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.subbar{display:flex;gap:8px;margin:0 0 10px}.subbar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid #555;background:#222;color:#ddd}.subbar button.on{background:#6a3d9a;border-color:#c9a6f0;color:#fff}.carbar button.on{background:#fff;border-color:#fff;color:#111}.ctag{font-size:12px;color:#888;margin-left:6px}.modetxt{font-weight:700;font-size:15px;margin:0 0 8px}.modetxt.truoc{color:#5fd0f0}.modetxt.luc{color:#ff8a50}
   .note{font-size:12px;color:#999;text-align:center;margin-top:4px}
@@ -124,10 +127,12 @@
       <div id="kTitle"></div><div id="kName"></div><div id="kCode"></div><div id="kTon"></div>
       <div id="kSanBox"><div class="klbl">Xuất cho đơn (bắt buộc)</div><div class="kreasons" id="kSan"><button type="button">Trong sàn</button><button type="button">Ngoài sàn</button></div></div>
       <div id="kReasonBox"><div class="klbl">Lý do nhập (bắt buộc)</div><div class="kreasons" id="kReasons"></div></div>
-      <div class="klbl" style="text-align:center">Số kiện</div>
-      <div class="kqty"><button type="button" id="kMinus">−</button><span id="kQty">1</span><button type="button" id="kPlus">+</button></div>
+      <div id="kXuatBox"><div class="klbl">Loại phiếu</div><div class="kreasons" id="kXuat"></div></div>
+      <div class="klbl" style="text-align:center" id="kQtyLbl">Số kiện</div>
+      <div class="kqty"><button type="button" id="kMinus">−</button><span id="kQty">1</span><input id="kReal" class="hide" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="?"><button type="button" id="kPlus">+</button></div>
       <div id="kMsg"></div>
       <div class="kbtns"><button type="button" class="sec" id="kCancel">Huỷ</button><button type="button" id="kOk">Xác nhận</button></div>
+      <a id="kBulk" class="hide" href="dieu-chinh.html">Nhiều mã lệch? Mở bảng điều chỉnh hàng loạt</a>
     </div></div>
     <div id="nsBox" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px"><div class="kcard ns">
       <div style="font-size:22px;font-weight:800;margin-bottom:6px;color:#ffd54f">ĐƠN NGOÀI SÀN MỚI</div>
@@ -209,7 +214,7 @@ function tag(r){return r.s==='dup'?'<span class="tag dup">TRÙNG</span>':r.s==='
 function render(){
   $('cnt').textContent=count;
   $('list').innerHTML=recent.slice(0,30).map(function(r){
-    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':r.m==='nap'?'NHẬP NẮP':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
+    return '<li><span>'+tag(r)+(r.w?'<span class="tag err">⚠ '+esc(r.w)+'</span>':'')+'<code>'+esc(r.code)+'</code><span class="ctag">'+esc((r.m==='hoan'?'HH':r.m==='luc'?'L2':r.m==='truoc'?'L1':r.m==='dc'?'ĐIỀU CHỈNH':r.m==='xk'?'XUẤT KHO':r.m==='nk'?'NHẬP KHO':r.m==='ns'?'NGOÀI SÀN':r.m==='nap'?'NHẬP NẮP':'')+' '+(r.c||''))+'</span></span><span class="t">'+hhmm(r.ts)+'</span></li>';
   }).join('');
   status();
 }
@@ -567,7 +572,8 @@ showMode();
 api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
-var KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác'];
+var DC='Điều chỉnh', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC];
+var DC_ASK=5;   // Lệch từ số này trở lên thì hỏi lại 1 lần
 var KHO=store.get('qdc_kho',null), khoQueue=store.get('qdc_kqueue',[]), khoSending=false, khoOpen=false, kCur=null;
 function khoLoad(){api({action:'getKho'}).then(function(list){var m={};(list||[]).forEach(function(x){m[x.q]=x});KHO=m;store.set('qdc_kho',m);if(manual)manSearch()}).catch(function(){})}
 function khoWrongMode(code){
@@ -596,37 +602,87 @@ function khoScan(code){
 }
 function khoShow(){
   var x=kCur,xu=x.type==='xuat';
-  $('kCard').className='kcard '+(xu?'xuat':'nhap');
-  $('kTitle').textContent=xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
+  $('kCard').className='kcard '+(x.dc?'dc':xu?'xuat':'nhap');
+  $('kTitle').textContent=x.dc?'ĐIỀU CHỈNH TỒN':xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
   $('kName').textContent=x.n;$('kCode').textContent=x.q;
   $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> kiện';
   $('kReasonBox').classList.toggle('hide',xu||!x.moi);$('kSanBox').classList.add('hide');
   [].forEach.call($('kSan').querySelectorAll('button'),function(b){b.classList.toggle('on',b.textContent===x.san)});
   $('kReasons').innerHTML=KREASONS.map(function(r){return '<button type="button"'+(r===x.reason?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
+  $('kXuatBox').classList.toggle('hide',!xu);
+  $('kXuat').innerHTML=KXUAT.map(function(r){return '<button type="button"'+((r===DC)===!!x.dc?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
+  $('kQtyLbl').textContent=x.dc?'Tồn thực (đếm được bao nhiêu gõ bấy nhiêu)':'Số kiện';
+  $('kQty').classList.toggle('hide',!!x.dc);$('kReal').classList.toggle('hide',!x.dc);$('kBulk').classList.toggle('hide',!x.dc);
+  if(x.dc){dcShow();$('khoBox').classList.remove('hide');return}
+  $('kOk').disabled=false;
   $('kQty').textContent=x.qty;
   var m='';if(xu&&x.t!=null&&x.qty>x.t)m='Vượt tồn trên file ('+x.t+'). Vẫn ghi được, sẽ gắn cờ để kiểm kê.';
   $('kMsg').textContent=m;
   $('kOk').textContent=xu?'Xác nhận xuất':'Xác nhận nhập';
   $('khoBox').classList.remove('hide');
 }
+/* Điều chỉnh: gõ tồn thực, máy tự ghi phần chênh (+ nhập / − xuất) để tồn máy = tồn thực */
+function dcNum(v){v=String(v==null?'':v).trim();return /^\d{1,5}$/.test(v)?+v:null}
+function dcReason(t,real){return 'Điều chỉnh: máy '+t+' → thực '+real}
+function dcStart(){
+  var x=kCur;x.dc=true;x.reason=DC;x.real='';x.ask=false;x.fresh=false;x.err='';$('kReal').value='';khoShow();$('kReal').focus();dcFetch(x);
+}
+function dcFetch(x){
+  if(khoQueue.some(function(k){return k.code===x.q})){khoFlush();x.err='Mã này còn phiếu chưa gửi xong, chờ vài giây.';if(kCur===x)dcShow();setTimeout(function(){if(kCur===x&&x.dc)dcFetch(x)},2000);return}
+  x.err='';
+  api({action:'getKho'}).then(function(list){
+    var m={};(list||[]).forEach(function(k){m[k.q]=k});KHO=m;store.set('qdc_kho',m);
+    if(kCur!==x||!x.dc)return;
+    var k=m[x.q],t=k&&k.t!==''&&k.t!=null?Number(k.t):NaN;
+    if(isNaN(t)){x.err='Mã này chưa có tồn máy, báo chủ shop.'}else{x.t=t;x.fresh=true}
+    khoShow();
+  }).catch(function(){if(kCur===x&&x.dc){x.err='Chưa lấy được tồn máy mới nhất, đang thử lại…';dcShow();setTimeout(function(){if(kCur===x&&x.dc)dcFetch(x)},3000)}});
+}
+function dcShow(){
+  var x=kCur,n=dcNum(x.real),m='';
+  if(x.err)m=x.err;
+  else if(!x.fresh)m='Đang lấy tồn máy mới nhất…';
+  else if(n!=null){var d=n-x.t;
+    m=d===0?'Khớp rồi, không cần chỉnh.':'Lệch '+(d>0?'+':'−')+Math.abs(d)+': tồn máy '+x.t+' → '+n+'.';
+    if(d&&x.ask)m='⚠ '+m+' Lệch nhiều, đếm lại cho chắc rồi bấm lần nữa để lưu.';}
+  $('kMsg').textContent=m;
+  $('kOk').disabled=!x.fresh;$('kOk').textContent=x.ask?'Đúng, lưu':'Lưu tồn thực';
+}
+$('kReal').addEventListener('input',function(){if(!kCur)return;this.value=this.value.replace(/\D/g,'');kCur.real=this.value;kCur.ask=false;dcShow()});
+$('kXuat').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;if(b.textContent===DC){if(!kCur.dc)dcStart()}else{kCur.dc=false;khoShow()}});
+function dcSave(){
+  var x=kCur,n=dcNum(x.real);
+  if(!x.fresh)return;
+  if(n==null){$('kMsg').textContent='Gõ số tồn thực trước khi lưu (hết hàng thì gõ 0).';beepDup();$('kReal').focus();return}
+  var d=n-x.t;
+  if(!d){$('last').classList.remove('alarm');$('last').innerHTML='<b>'+esc(x.n)+'</b> tồn máy đã đúng '+esc(n)+', không ghi gì.';khoClose();return}
+  if(Math.abs(d)>=DC_ASK&&!x.ask){x.ask=true;dcShow();beepDup();return}
+  khoPush({type:d>0?'nhap':'xuat',qty:Math.abs(d),reason:dcReason(x.t,n)},'Điều chỉnh '+x.t+' → '+n);
+}
 function khoClose(){khoOpen=false;kCur=null;$('khoBox').classList.add('hide');lockUntil=Date.now()+1500}
-$('kMinus').addEventListener('click',function(){if(kCur&&kCur.qty>1){kCur.qty--;khoShow()}});
-$('kPlus').addEventListener('click',function(){if(kCur){kCur.qty++;khoShow()}});
-$('kReasons').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;kCur.reason=b.textContent;khoShow()});
+function dcStep(k){var n=dcNum(kCur.real);kCur.real=String(Math.max(0,(n==null?Math.max(0,Number(kCur.t)||0):n)+k));$('kReal').value=kCur.real;kCur.ask=false;dcShow()}
+$('kMinus').addEventListener('click',function(){if(kCur&&kCur.dc){dcStep(-1);return}if(kCur&&kCur.qty>1){kCur.qty--;khoShow()}});
+$('kPlus').addEventListener('click',function(){if(kCur&&kCur.dc){dcStep(1);return}if(kCur){kCur.qty++;khoShow()}});
+$('kReasons').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;if(b.textContent===DC){if(!kCur.dc)dcStart();return}kCur.dc=false;kCur.reason=b.textContent;khoShow()});
 $('kSan').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!kCur)return;kCur.san=b.textContent;khoShow()});
 $('kCancel').addEventListener('click',function(){$('last').textContent='Đã huỷ, không ghi gì.';khoClose()});
 $('kOk').addEventListener('click',function(){
   var x=kCur;if(!x)return;
+  if(x.dc){dcSave();return}
   if(x.type==='nhap'&&!x.reason){$('kMsg').textContent='Chọn lý do nhập trước khi xác nhận.';beepDup();return}
-  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:x.type,qty:x.qty,reason:x.type==='xuat'?x.san:x.reason,name:name,ts:Date.now()};if(x.manual)it.manual=1;
+  khoPush({type:x.type,qty:x.qty,reason:x.type==='xuat'?x.san:x.reason},'');
+});
+function khoPush(o,dc){
+  var x=kCur,xu=o.type==='xuat';
+  var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:o.type,qty:o.qty,reason:o.reason,name:name,ts:Date.now()};if(x.manual)it.manual=1;if(dc)it.dc=dc;
   khoQueue.push(it);store.set('qdc_kqueue',khoQueue);
-  recent.unshift({id:it.id,code:x.q+(x.type==='xuat'?'  −':'  +')+x.qty+' kiện'+(x.type==='xuat'&&x.san?' · '+x.san:'')+(x.manual?' · gõ tay':''),ts:it.ts,s:'wait',m:x.type==='xuat'?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
+  recent.unshift({id:it.id,code:x.q+(xu?'  −':'  +')+o.qty+' kiện'+(dc?' · '+dc:xu&&x.san?' · '+x.san:'')+(x.manual?' · gõ tay':''),ts:it.ts,s:'wait',m:dc?'dc':xu?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
   count++;
   $('last').classList.remove('alarm');
-  $('last').innerHTML=(x.type==='xuat'?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+x.qty+' kiện '+esc(x.n)+'</b>…';
+  $('last').innerHTML=dc?'Đang điều chỉnh <b>'+esc(x.n)+'</b>…':(xu?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+o.qty+' kiện '+esc(x.n)+'</b>…';
   khoClose();render();khoFlush();
   if(manual){$('manQ').value='';manSearch();$('manQ').focus()}
-});
+}
 function khoFlush(){
   if(khoSending||!khoQueue.length)return;
   khoSending=true;
@@ -637,7 +693,7 @@ function khoFlush(){
     recent.forEach(function(r){if(done[r.id])r.s='ok'});store.set('qdc_recent',recent.slice(0,30));
     batch.forEach(function(b){var x=done[b.id];if(!x)return;
       if(KHO&&KHO[x.q]&&x.t!==''){KHO[x.q].t=x.t;store.set('qdc_kho',KHO)}
-      var msg=(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' kiện <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t):'');
+      var msg=b.dc?'Đã điều chỉnh <b>'+esc(x.n)+'</b>'+(x.t!==''?' – tồn máy giờ là '+esc(x.t):''):(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' kiện <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t):'');
       if(x.warn){$('last').innerHTML='⚠ '+esc(x.warn)+'<br>'+msg;$('last').classList.add('alarm');alarm()}
       else{$('last').innerHTML=msg;$('last').classList.remove('alarm')}
     });
