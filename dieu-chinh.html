@@ -65,6 +65,7 @@
 <script>
 /***** CÀI ĐẶT *****/
 var API='https://script.google.com/macros/s/AKfycbyndYC_o580aWR8WdQl8d2_dgHjl2QFiLEiET18Vs5w8Gc_KXlFBR774bgcn82Jf1Vy/exec';  // cùng địa chỉ với trang quét
+var TUI={'KHAY-SAP-TO':1,'KHAY-TRON':1,'KHAY-SEN-NAU-BE':1,'KHAY-SEN-VANG-BE':1,'KHAY-SEN-NAU-TO':1,'KHAY-TUNG':1,'KHAY-MATTRANG-TO':1,'KHAY-MATTRANG-BE':1,'KHAY-ONGCU':1};  // mã đếm theo TÚI, khớp với index.html
 var BIG=5;                    // Lệch từ số này trở lên thì tô đỏ ở bước xác nhận
 var KEEP=12*3600*1000;        // Số gõ dở giữ tối đa 12 giờ
 /********************/
@@ -108,7 +109,7 @@ function draw(){
   var list=(ITEMS||[]).filter(function(x){return toks.every(function(t){return x.f.indexOf(t)>=0})});
   list.forEach(function(x){
     var tr=document.createElement('tr'),d=D[x.q];
-    tr.innerHTML='<td>'+esc(x.a)+'</td><td>'+esc(x.b)+'</td><td class="n"></td><td><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Tồn thực '+esc(x.n)+'" data-q="'+esc(x.q)+'" value="'+(d?d.v:'')+'"'+(saving||SENT.length?' disabled':'')+'></td>';
+    tr.innerHTML='<td>'+esc(x.a)+'</td><td>'+esc(x.b)+(TUI[x.q]?' <b>(đếm túi)</b>':'')+'</td><td class="n"></td><td><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Tồn thực '+esc(x.n)+'" data-q="'+esc(x.q)+'" value="'+(d?d.v:'')+'"'+(saving||SENT.length?' disabled':'')+'></td>';
     paint(tr,x);b.appendChild(tr);
   });
   $('empty').hidden=!!list.length;

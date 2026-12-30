@@ -523,7 +523,7 @@ function manSearch(){
   var res=Object.keys(KHO).map(function(k){return KHO[k]}).filter(function(x){var h=fold(x.n)+' '+fold(x.q);return toks.every(function(t){return h.indexOf(t)>=0})});
   res.sort(function(a,b){return String(a.n).localeCompare(String(b.n),'vi',{numeric:true})});
   if(!res.length){box.innerHTML=napH+(napH?'':'<div class="empty">Không có hàng nào khớp "'+esc($('manQ').value)+'".</div>');return}
-  box.innerHTML=napH+res.slice(0,40).map(function(x){return '<button type="button" data-q="'+esc(x.q)+'"><div class="n">'+hilite(String(x.n||x.q),toks)+'</div><div class="c">'+esc(x.q)+(x.t!=null&&x.t!==''?' · tồn '+esc(x.t)+' kiện':'')+'</div></button>'}).join('')+(res.length>40?'<div class="empty">Còn '+(res.length-40)+' kết quả, gõ thêm từ để lọc.</div>':'');
+  box.innerHTML=napH+res.slice(0,40).map(function(x){return '<button type="button" data-q="'+esc(x.q)+'"><div class="n">'+hilite(String(x.n||x.q),toks)+'</div><div class="c">'+esc(x.q)+(x.t!=null&&x.t!==''?' · tồn '+esc(x.t)+' '+dvi(x.q):'')+'</div></button>'}).join('')+(res.length>40?'<div class="empty">Còn '+(res.length-40)+' kết quả, gõ thêm từ để lọc.</div>':'');
 }
 $('manQ').addEventListener('input',manSearch);
 $('manList').addEventListener('click',function(e){
@@ -573,6 +573,9 @@ api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
 var DC='Chỉnh tồn kho thực', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC];
+/* Mã tính tồn theo TÚI (bóc 1 túi quét xuất 1). Thêm/bớt mã phải khớp cột H "Cái/túi" ở Danh mục */
+var TUI={'KHAY-SAP-TO':1,'KHAY-TRON':1,'KHAY-SEN-NAU-BE':1,'KHAY-SEN-VANG-BE':1,'KHAY-SEN-NAU-TO':1,'KHAY-TUNG':1,'KHAY-MATTRANG-TO':1,'KHAY-MATTRANG-BE':1,'KHAY-ONGCU':1};
+function dvi(q){return TUI[q]?'túi':'kiện'}
 var DC_ASK=5;   // Lệch từ số này trở lên thì hỏi lại 1 lần
 var KHO=store.get('qdc_kho',null), khoQueue=store.get('qdc_kqueue',[]), khoSending=false, khoOpen=false, kCur=null;
 function khoLoad(){api({action:'getKho'}).then(function(list){var m={};(list||[]).forEach(function(x){m[x.q]=x});KHO=m;store.set('qdc_kho',m);if(manual)manSearch()}).catch(function(){})}
@@ -605,13 +608,13 @@ function khoShow(){
   $('kCard').className='kcard '+(x.dc?'dc':xu?'xuat':'nhap');
   $('kTitle').textContent=x.dc?'CHỈNH TỒN KHO THỰC':xu?'XUẤT KHO':x.moi?'NHẬP NGUYÊN KIỆN':'ĐƠN HOÀN/HỦY · NGUYÊN KIỆN';
   $('kName').textContent=x.n;$('kCode').textContent=x.q;
-  $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> kiện';
+  $('kTon').innerHTML=x.t==null?'Tồn trên file: chưa tải được':'Tồn trên file: <b>'+esc(x.t)+'</b> '+dvi(x.q);
   $('kReasonBox').classList.toggle('hide',xu||!x.moi);$('kSanBox').classList.add('hide');
   [].forEach.call($('kSan').querySelectorAll('button'),function(b){b.classList.toggle('on',b.textContent===x.san)});
   $('kReasons').innerHTML=KREASONS.map(function(r){return '<button type="button"'+(r===x.reason?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
   $('kXuatBox').classList.toggle('hide',!xu);
   $('kXuat').innerHTML=KXUAT.map(function(r){return '<button type="button"'+((r===DC)===!!x.dc?' class="on"':'')+'>'+esc(r)+'</button>'}).join('');
-  $('kQtyLbl').textContent=x.dc?'Tồn thực (đếm được bao nhiêu gõ bấy nhiêu)':'Số kiện';
+  $('kQtyLbl').textContent=x.dc?'Tồn thực (đếm được bao nhiêu '+dvi(x.q)+' gõ bấy nhiêu)':'Số '+dvi(x.q);
   $('kQty').classList.toggle('hide',!!x.dc);$('kReal').classList.toggle('hide',!x.dc);$('kBulk').classList.toggle('hide',!x.dc);
   if(x.dc){dcShow();$('khoBox').classList.remove('hide');return}
   $('kOk').disabled=false;
@@ -677,10 +680,10 @@ function khoPush(o,dc){
   var x=kCur,xu=o.type==='xuat';
   var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:x.q,type:o.type,qty:o.qty,reason:o.reason,name:dc&&xu?name+' ('+dc.toLowerCase()+')':name,ts:Date.now()};if(x.manual)it.manual=1;if(dc)it.dc=dc;
   khoQueue.push(it);store.set('qdc_kqueue',khoQueue);
-  recent.unshift({id:it.id,code:x.q+(xu?'  −':'  +')+o.qty+' kiện'+(dc?' · '+dc:xu&&x.san?' · '+x.san:'')+(x.manual?' · gõ tay':''),ts:it.ts,s:'wait',m:dc?'dc':xu?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
+  recent.unshift({id:it.id,code:x.q+(xu?'  −':'  +')+o.qty+' '+dvi(x.q)+(dc?' · '+dc:xu&&x.san?' · '+x.san:'')+(x.manual?' · gõ tay':''),ts:it.ts,s:'wait',m:dc?'dc':xu?'xk':'nk'});store.set('qdc_recent',recent.slice(0,30));
   count++;
   $('last').classList.remove('alarm');
-  $('last').innerHTML=dc?'Đang chỉnh tồn <b>'+esc(x.n)+'</b>…':(xu?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+o.qty+' kiện '+esc(x.n)+'</b>…';
+  $('last').innerHTML=dc?'Đang chỉnh tồn <b>'+esc(x.n)+'</b>…':(xu?'Đang ghi xuất ':'Đang ghi nhập ')+'<b>'+o.qty+' '+dvi(x.q)+' '+esc(x.n)+'</b>…';
   khoClose();render();khoFlush();
   if(manual){$('manQ').value='';manSearch();$('manQ').focus()}
 }
@@ -694,7 +697,7 @@ function khoFlush(){
     recent.forEach(function(r){if(done[r.id])r.s='ok'});store.set('qdc_recent',recent.slice(0,30));
     batch.forEach(function(b){var x=done[b.id];if(!x)return;
       if(KHO&&KHO[x.q]&&x.t!==''){KHO[x.q].t=x.t;store.set('qdc_kho',KHO)}
-      var msg=b.dc?'Đã chỉnh tồn <b>'+esc(x.n)+'</b>'+(x.t!==''?' – tồn máy giờ là '+esc(x.t):''):(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' kiện <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t):'');
+      var msg=b.dc?'Đã chỉnh tồn <b>'+esc(x.n)+'</b>'+(x.t!==''?' – tồn máy giờ là '+esc(x.t):''):(b.type==='xuat'?'Đã xuất ':'Đã nhập ')+b.qty+' '+dvi(b.code)+' <b>'+esc(x.n)+'</b>'+(x.t!==''?' – còn '+esc(x.t)+(TUI[b.code]?' túi':''):'');
       if(x.warn){$('last').innerHTML='⚠ '+esc(x.warn)+'<br>'+msg;$('last').classList.add('alarm');alarm()}
       else{$('last').innerHTML=msg;$('last').classList.remove('alarm')}
     });
