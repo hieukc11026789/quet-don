@@ -581,7 +581,7 @@ showMode();
 api({action:'getRules'}).then(function(r){if(r&&r.length){RULES=r;store.set('qdc_rules',r)}}).catch(function(){});
 
 /* ---------- KHO: QR kho (KHO|mã) — Xuất kho / Nhập kho (Hoàn/Hủy hoặc Nhập mới) ---------- */
-var DC='Chỉnh tồn kho thực', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC,'Vỡ / lỗi'], VO='Vỡ / lỗi';
+var DC='Chỉnh tồn kho thực', KREASONS=['Hoàn/hủy nguyên kiện','Nhập mới','Khác',DC], KXUAT=['Bóc / xuất kiện',DC,'Bị dập vỡ/lỗi'], VO='Bị dập vỡ/lỗi';
 /* Mã tính tồn theo TÚI (bóc 1 túi quét xuất 1). Thêm/bớt mã phải khớp cột H "Cái/túi" ở Danh mục */
 var TUI={'KHAY-SAP-TO':1,'KHAY-TRON':1,'KHAY-SEN-NAU-BE':1,'KHAY-SEN-VANG-BE':1,'KHAY-SEN-NAU-TO':1,'KHAY-TUNG':1,'KHAY-MATTRANG-TO':1,'KHAY-MATTRANG-BE':1,'KHAY-ONGCU':1};
 function dvi(q){return TUI[q]?'túi':'kiện'}
@@ -723,7 +723,7 @@ function khoFlush(){
 khoLoad();khoFlush();
 
 /* ---------- VỠ / LỖI: trong Xuất kho, ghi số CÁI vỡ + khâu + ảnh vào tab "Vỡ lỗi" của file Tồn kho. KHÔNG trừ tồn (tồn tính theo kiện) ---------- */
-var KHAU={'Hàng về':'NCC / lô hàng (không bắt buộc)','Trong kho':'Ghi chú (không bắt buộc)','Khách nhận':'Mã đơn (không bắt buộc)'}, VO_ANH=2;
+var KHAU={'Hàng về':'NCC / lô hàng (không bắt buộc)','Do kho':'Ghi chú (không bắt buộc)','Đơn hoàn':'Mã đơn (không bắt buộc)'}, VO_ANH=2;
 var voQueue=store.get('qdc_voq',[]), voSending=false;
 function voStart(){var x=kCur;x.vo=true;x.dc=false;x.cai='1';x.khau='';x.pics=[];$('kReal').value='1';$('kVoNote').value='';khoShow()}
 function voStep(k){var x=kCur;x.cai=String(Math.max(1,(dcNum(x.cai)||0)+k));$('kReal').value=x.cai;voShow()}
